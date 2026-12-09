@@ -54,6 +54,7 @@ class Shot:
     events: list = field(default_factory=list)   # [local seconds, kind, strength]: pulse | shake | rgb | flash
     audio_gain: float = 1.0
     section: str = "high"
+    note: str = ""                      # what the copied edit showed here (helps Claude pick similar footage)
 
     @property
     def duration(self) -> float:
@@ -107,32 +108,52 @@ def source_span(shot: Shot, src_fps: float) -> float:
 
 # --------------------------------------------------------------------------- colour
 
-def _grade_lut(grade: str) -> tuple[np.ndarray, float]:
-    """256-entry BGR LUT (contrast S-curve, teal shadows / warm highlights) + saturation factor."""
+def _grade_lut(grade: str, look: str = "auto") -> tuple[np.ndarray, float]:
+    """256-entry BGR LUT (contrast S-curve, teal shadows / warm highlights) + saturation factor.
+
+    grade = the section's mood (moody intro / hype), look = the creator's colour look on top."""
     x = np.linspace(0.0, 1.0, 256)
-    if grade == "moody":
+    if grade == "moody" or look == "moody":
         contrast, crush, expo, tint, sat = 0.55, 0.05, 0.9, 0.09, 0.55
     else:
         contrast, crush, expo, tint, sat = 0.38, 0.03, 1.02, 0.07, 1.22
+    warm = 0.0          # + = warmer (red up, blue down)
+    lift = 0.0          # faded blacks
+    if look == "natural":
+        contrast, crush, tint, sat = contrast * 0.4, 0.01, 0.0, min(sat, 1.05)
+    elif look == "cinematic":
+        tint, contrast = 0.13, contrast + 0.05
+    elif look == "vivid":
+        sat += 0.3
+    elif look == "warm":
+        warm, tint = 0.07, 0.03
+    elif look == "cold":
+        warm, tint = -0.07, 0.03
+    elif look == "bw":
+        sat, tint, contrast = 0.0, 0.0, contrast + 0.15
+    elif look == "vintage":
+        lift, warm, sat, contrast = 0.08, 0.05, sat * 0.75, contrast * 0.7
     y = np.clip(x * expo, 0, 1)
     y = y + contrast * (y * y * (3 - 2 * y) - y)          # S-curve
     y = np.clip((y - crush) / (1 - crush), 0, 1)           # deeper blacks
-    b = np.clip(y - tint * (y - 0.5), 0, 1)                # shadows bluer, highlights warmer
+    y = lift + (1 - lift) * y
+    b = np.clip(y - tint * (y - 0.5) - warm * (0.6 + 0.4 * y), 0, 1)     # shadows bluer, highlights warmer
     g = np.clip(y - 0.3 * tint * (y - 0.5), 0, 1)
-    r = np.clip(y + tint * (y - 0.5), 0, 1)
+    r = np.clip(y + tint * (y - 0.5) + warm * (0.6 + 0.4 * y), 0, 1)
     lut = np.stack([b, g, r], axis=1).reshape(256, 1, 3)
     return (lut * 255 + 0.5).astype(np.uint8), sat
 
 
-_LUTS: dict[str, tuple[np.ndarray, float]] = {}
+_LUTS: dict[tuple[str, str], tuple[np.ndarray, float]] = {}
 
 
-def _apply_grade(cv2, img: np.ndarray, grade: str, sat_boost: float = 0.0) -> np.ndarray:
-    if grade not in _LUTS:
-        _LUTS[grade] = _grade_lut(grade)
-    lut, sat = _LUTS[grade]
+def _apply_grade(cv2, img: np.ndarray, grade: str, sat_boost: float = 0.0, look: str = "auto") -> np.ndarray:
+    key = (grade, look)
+    if key not in _LUTS:
+        _LUTS[key] = _grade_lut(grade, look)
+    lut, sat = _LUTS[key]
     out = cv2.LUT(img, lut)
-    sat = sat + sat_boost
+    sat = max(0.0, sat + (sat_boost if look != "bw" else 0.0))
     if abs(sat - 1.0) > 0.02:
         gray = cv2.cvtColor(cv2.cvtColor(out, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
         out = cv2.addWeighted(out, sat, gray, 1.0 - sat, 0)
@@ -483,7 +504,7 @@ def render_shot(idx: int, shot: Shot, info: MediaInfo, settings: Settings, out: 
                 for i in range(i1 - cnt + 1, i1 + 1):
                     np.add(acc, reader.get(i), out=acc, casting="unsafe")
                 img = (acc // cnt).astype(np.uint8)
-            img = _apply_grade(cv2, img, shot.grade, f.sat_boost)
+            img = _apply_grade(cv2, img, shot.grade, f.sat_boost, settings.look)
 
             M = f.matrix + f.matrix[:, :2] @ shift            # account for the decode crop
             interp = cv2.INTER_CUBIC if ZOOM.get(shot.framing, 1) > 1.2 else cv2.INTER_LINEAR
@@ -611,6 +632,18 @@ def sfx_riser(dur: float, seed: int = 2) -> np.ndarray:
     return np.stack([y, y], axis=1) / (np.abs(y).max() + 1e-9)
 
 
+def sfx_pop(seed: int = 3) -> np.ndarray:
+    """Short bubbly pop (text appearing)."""
+    rng = np.random.default_rng(seed)
+    n = int(0.12 * SR)
+    t = np.arange(n) / SR
+    f = 380 + 900 * np.exp(-t / 0.018)
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.035)
+    y += rng.standard_normal(n) * np.exp(-t / 0.003) * 0.25
+    y /= np.abs(y).max() + 1e-9
+    return np.stack([y, y], axis=1)
+
+
 def build_sfx(events: list, duration: float) -> np.ndarray:
     """events: [time, kind, gain] with kind whoosh | impact | riser:<seconds>."""
     n = int(round(duration * SR))
@@ -622,6 +655,9 @@ def build_sfx(events: list, duration: float) -> np.ndarray:
             start = t - 0.42 * 0.7
         elif kind == "impact":
             snd = cache.setdefault("impact", sfx_impact())
+            start = t
+        elif kind == "pop":
+            snd = cache.setdefault("pop", sfx_pop())
             start = t
         elif kind.startswith("riser:"):
             d = float(kind.split(":", 1)[1])

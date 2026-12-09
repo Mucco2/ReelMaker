@@ -18,3 +18,9 @@ __pycache__/
 .idea/
 Thumbs.db
 desktop.ini
+
+# connected social accounts (encrypted tokens) and saved edit templates
+accounts.dat
+accounts.tmp
+templates/
+music/

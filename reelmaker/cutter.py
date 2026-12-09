@@ -26,8 +26,10 @@ class Piece:
     frames: int
     zoom: float = 1.0
     cx: float | None = None
-    punch: bool = False          # montage: quick zoom-in "hit" at the start of the clip (lands on the beat)
+    punch: bool = False          # quick zoom-in "hit" at the start of the clip (montage beat / key word)
     flash: bool = False          # montage: short white flash at the start of the clip
+    join_prev: bool = False      # continues the previous piece without a cut in the sound (key-word zoom)
+    join_next: bool = False
 
     @property
     def duration(self) -> float:
@@ -123,8 +125,11 @@ def _video_chain(mode: str, info: MediaInfo, piece: Piece, settings: Settings) -
                   f":d=1:s={WIDTH}x{HEIGHT}:fps={FPS}")
     if piece.flash:
         chain += ",eq=brightness='if(lt(t\\,0.1)\\,0.3*(1-t/0.1)\\,0)':eval=frame"
+    look = settings.look_filter()
+    if look:
+        chain += "," + look
     if settings.enhance:
-        chain += ",eq=contrast=1.05:saturation=1.12,unsharp=5:5:0.45:5:5:0.0"
+        chain += ",unsharp=5:5:0.45:5:5:0.0"
     chain += ",setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=1"
     return chain
 
@@ -132,6 +137,8 @@ def _video_chain(mode: str, info: MediaInfo, piece: Piece, settings: Settings) -
 def _render_piece(idx: int, piece: Piece, info: MediaInfo, mode: str, settings: Settings, out: Path) -> Path:
     dur = piece.duration
     fade = min(0.012, dur / 4)
+    fin = 0.0 if piece.join_prev else fade           # no dip where the sound simply continues
+    fout = 0.0 if piece.join_next else fade
     samples = piece.frames * (48000 // FPS)          # exact audio length = exact video length
     # seek half a millisecond early so a frame sitting exactly on the cut point is not dropped
     seek = max(0.0, piece.src_start - 0.0005)
@@ -141,9 +148,10 @@ def _render_piece(idx: int, piece: Piece, info: MediaInfo, mode: str, settings: 
         cmd += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
     cmd += ["-map", "0:V:0", "-map", "0:a:0" if info.has_audio else "1:a:0",   # V = skip cover art
             "-vf", _video_chain(mode, info, piece, settings),
-            "-af", f"aresample=48000:async=1:first_pts=0,afade=t=in:st=0:d={fade:.3f},"
-                   f"afade=t=out:st={max(0.0, dur - fade):.4f}:d={fade:.3f},"
-                   f"apad,atrim=end_sample={samples}",
+            "-af", "aresample=48000:async=1:first_pts=0,"
+                   + (f"afade=t=in:st=0:d={fin:.3f}," if fin > 0 else "")
+                   + (f"afade=t=out:st={max(0.0, dur - fout):.4f}:d={fout:.3f}," if fout > 0 else "")
+                   + f"apad,atrim=end_sample={samples}",
             "-frames:v", str(piece.frames),
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-g", str(FPS),
             "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
@@ -256,6 +264,11 @@ def cut(info: MediaInfo, plan: EditPlan, settings: Settings, work: Path) -> tupl
     if finder is not None:
         finder.close()
 
+    if plan.mode == "speech" and settings.zoom_cuts and plan.words and plan.emphasis:
+        pieces = _keyword_zooms(pieces, plan)
+    if plan.mode == "speech" and settings.sfx:
+        plan.sfx_events = _speech_sfx(pieces, plan, settings)
+
     seg_dir = work / "pieces"
     seg_dir.mkdir(parents=True, exist_ok=True)
     for old in seg_dir.glob("*.mov"):
@@ -272,5 +285,59 @@ def cut(info: MediaInfo, plan: EditPlan, settings: Settings, work: Path) -> tupl
     run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
          "-i", listfile.name, "-c", "copy", edited.resolve()], cwd=seg_dir, what="joining pieces")
     tl = Timeline(pieces)
+    if plan.sfx_events:
+        try:
+            from .fx import build_sfx, write_wav
+            plan.sfx = str(write_wav(work / "sfx.wav", build_sfx(plan.sfx_events, tl.duration)))
+        except Exception as e:  # sound effects are a bonus
+            warn(AGENT, f"Sound effects skipped ({type(e).__name__})")
     log(AGENT, f"Edited video ready: {tl.duration:.1f}s ({sw.lap()})")
     return edited, tl
+
+
+def _keyword_zooms(pieces: list[Piece], plan: EditPlan, min_gap: float = 2.4) -> list[Piece]:
+    """Punch in on the key words (numbers, strong words Claude marked): split the piece where the word starts and
+    show the rest closer. The sound runs on without a cut, so it feels like a camera move, not an edit."""
+    from .director import clean_word
+    times = sorted(w["start"] for w in plan.words if clean_word(w["word"]) in plan.emphasis)
+    out: list[Piece] = []
+    last = -1e9
+    for p in pieces:
+        cur = p
+        for t in times:
+            if not (cur.src_start + 0.4 <= t <= cur.src_end - 0.5) or t - last < min_gap:
+                continue
+            k = int(round((t - cur.src_start) * FPS))
+            if k < 10 or cur.frames - k < 12:
+                continue
+            a = Piece(src_start=cur.src_start, src_end=cur.src_start + k / FPS, out_start=0.0, frames=k,
+                      zoom=cur.zoom, cx=cur.cx, punch=cur.punch, join_prev=cur.join_prev, join_next=True)
+            b = Piece(src_start=a.src_end, src_end=cur.src_end, out_start=0.0, frames=cur.frames - k,
+                      zoom=1.0 if cur.zoom > 1.05 else 1.17, cx=cur.cx, punch=True, join_prev=True,
+                      join_next=cur.join_next)
+            out.append(a)
+            cur = b
+            last = t
+        out.append(cur)
+    t = 0.0
+    for p in out:
+        p.out_start = t
+        t += p.duration
+    n = sum(1 for p in out if p.join_prev)
+    if n:
+        log(AGENT, f"Punching in on {n} key word{'s' if n != 1 else ''}")
+    return out
+
+
+def _speech_sfx(pieces: list[Piece], plan: EditPlan, settings: Settings) -> list:
+    """Subtle sound design for talking videos: a pop when the hook lands, a whoosh when it leaves and soft swooshes
+    on the key-word zooms."""
+    D = sum(p.duration for p in pieces)
+    ev: list = []
+    if plan.hook:
+        ev.append((0.05, "pop", 0.32))
+        ev.append((min(3.2, max(1.5, D * 0.35)) - 0.1, "whoosh", 0.16))
+    for k, p in enumerate(q for q in pieces if q.join_prev):
+        if k % 2 == 0:
+            ev.append((p.out_start, "whoosh", 0.11))
+    return ev

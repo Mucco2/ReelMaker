@@ -64,6 +64,9 @@ class EditPlan:
     hook_end: float | None = None                 # hook leaves exactly on the drop
     hook_beats: list = field(default_factory=list)  # beat times for the word-by-word hook
     sources: list = field(default_factory=list)   # MediaInfo of every input video (multi-video montage)
+    words: list = field(default_factory=list)     # transcript words of the kept part (zoom on key words)
+    voice: str | None = None                      # voiceover: the recorded voice (voice.py)
+    voice_transcript: dict | None = None          # voiceover: words in reel time (captions follow the voice)
 
     @property
     def duration(self) -> float:
@@ -80,6 +83,18 @@ def is_filler(w: dict, language: str | None = None) -> bool:
     return clean_word(w["word"]) in filler_words(language)
 
 
+def is_cut(w: dict, settings: Settings) -> bool:
+    """Cut out by hand in the transcript editor."""
+    if not settings.cut_ranges:
+        return False
+    mid = (w["start"] + w["end"]) / 2
+    return any(a - 0.005 <= mid <= b + 0.005 for a, b in settings.cut_ranges)
+
+
+def removed(w: dict, settings: Settings) -> bool:
+    return (settings.remove_fillers and is_filler(w, settings.speech_language)) or is_cut(w, settings)
+
+
 # --------------------------------------------------------------------------- tightening
 
 def tighten(words: list[dict], settings: Settings, src_duration: float) -> list[tuple[float, float]]:
@@ -90,7 +105,7 @@ def tighten(words: list[dict], settings: Settings, src_duration: float) -> list[
     fillers: list[tuple[float, float]] = []
     broken = True
     for w in words:
-        if settings.remove_fillers and is_filler(w, settings.speech_language):
+        if removed(w, settings):
             fillers.append((w["start"], w["end"]))
             broken = True
             continue
@@ -283,6 +298,9 @@ def _request_kwargs(segs: list[dict], src_duration: float, max_len: float, setti
     if settings.prompt and settings.prompt.strip():
         user += ("\n\nThe creator's instructions (follow them when choosing the moments and writing the text):\n"
                  + settings.prompt.strip())
+    if settings.keep_all:
+        user += ("\n\nThe creator already edited this transcript by hand and keeps all of it: return one reel with "
+                 "every segment, and focus on writing a great hook, title, description and hashtags.")
 
     kwargs = dict(
         model=settings.ai_model,
@@ -462,6 +480,9 @@ def plan_edits(transcript: dict, src_duration: float, settings: Settings, count:
             if chosen:
                 blocks.append((chosen, reel))
 
+    if settings.keep_all and count == 1:
+        # the creator cut the transcript by hand: keep all of it (Claude still writes the hook and post text)
+        blocks = [([(0, n - 1)], ai_reels[0] if ai_reels else None)]
     if not blocks:
         if count == 1 and total_est <= max_len:
             blocks = [([(0, n - 1)], None)]
@@ -519,7 +540,8 @@ def _build_plan(segs: list[dict], chosen: list[tuple[int, int]], ai: dict | None
             emphasis = {clean_word(w) for w in ai["emphasis_words"]} - {""}
 
     plan = EditPlan(segments=ranges, hook=hook, title=title, description=desc,
-                    hashtags=tags, emphasis=emphasis, decided_by=decided_by)
+                    hashtags=tags, emphasis=emphasis, decided_by=decided_by,
+                    words=[w for w in sel_words if not removed(w, settings)])
     cut = src_duration - plan.duration
     blocks = ", ".join(f"{segs[i]['start']:.0f}-{segs[j]['end']:.0f}s" for i, j in chosen)
     log(AGENT, f"Decided by {decided_by}: keep {blocks} -> {len(ranges)} pieces, "

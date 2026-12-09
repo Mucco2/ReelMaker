@@ -493,7 +493,8 @@ def _storyboard(sources: list[Source], pool: list[tuple[int, float, float]], bud
 def _shot_lines(template: list[Shot]) -> str:
     lines = []
     for j, sh in enumerate(template):
-        lines.append(f"{j + 1}. {_ROLE.get(sh.section, sh.section)}, {sh.duration:.2f}s, {_SPEED.get(sh.speed, sh.speed)}")
+        lines.append(f"{j + 1}. {_ROLE.get(sh.section, sh.section)}, {sh.duration:.2f}s, {_SPEED.get(sh.speed, sh.speed)}"
+                     + (f" - the edit being copied shows: {sh.note}" if sh.note else ""))
     return "\n".join(lines)
 
 
@@ -642,9 +643,34 @@ def _reel_map(song: Song | None, music: Path | None, settings: Settings, target:
 _EFFECT = {"slowmo": "slowmo", "speed_ramp": "velocity", "normal": "normal"}
 
 
+def _vary_scenes(order: list[int], pool: list[tuple[int, float, float]], sources: list) -> list[int]:
+    """Keep the story order, but never put two moments from the same camera shot (scene) back to back when
+    another one is close by in the list: two clips of the same scene in a row look like a hiccup, not a cut."""
+    import bisect
+
+    def scene(i: int) -> tuple[int, int]:
+        si, t, _ = pool[i]
+        return si, bisect.bisect(sources[si].an.get("shots", []), t)
+
+    rest = list(order)
+    out: list[int] = []
+    while rest:
+        pick = 0
+        if out:
+            last = scene(out[-1])
+            for k in range(min(4, len(rest))):
+                if scene(rest[k]) != last:
+                    pick = k
+                    break
+        out.append(rest.pop(pick))
+    return out
+
+
 def plan_hype(infos: MediaInfo | list[MediaInfo], settings: Settings, works: Path | list[Path],
-              count: int = 1) -> list[EditPlan]:
-    """Plans the insane edit from one or more videos. With Claude, the creator's instructions steer the shots."""
+              count: int = 1, edit_template: dict | None = None) -> list[EditPlan]:
+    """Plans the insane edit from one or more videos. With Claude, the creator's instructions steer the shots.
+
+    edit_template: a template from clone.py ("make it like this edit") - its cuts and effects replace the recipe."""
     from .fx import _src_fps, time_map
     if isinstance(infos, MediaInfo):
         infos, works = [infos], [works]
@@ -673,11 +699,17 @@ def plan_hype(infos: MediaInfo | list[MediaInfo], settings: Settings, works: Pat
             warn(AGENT, f"Could not analyse the music ({type(e).__name__})")
         if song is None:
             warn(AGENT, "No clear beat in the music - cutting at a steady pace instead")
-    rm = _reel_map(song, music if song else None, settings, target)
     fps0 = sources[0].fps
-    half_ok = rm["unit"] / 2 >= MIN_CLIP
-    slots = build_slots(rm["labels"], rm["drops"], rm["NU"], settings.pacing, half_ok)
-    template, sfx = design_shots(slots, rm["unit"], rm["beat"], rm["hits"], fps0, settings.pacing)
+    if edit_template is not None:
+        from .clone import build_shots
+        use_audio = bool(edit_template.get("audio_path") and music
+                         and Path(edit_template["audio_path"]).resolve() == music.resolve())
+        template, sfx, rm = build_shots(edit_template, settings, use_audio, song=song)
+    else:
+        rm = _reel_map(song, music if song else None, settings, target)
+        half_ok = rm["unit"] / 2 >= MIN_CLIP
+        slots = build_slots(rm["labels"], rm["drops"], rm["NU"], settings.pacing, half_ok)
+        template, sfx = design_shots(slots, rm["unit"], rm["beat"], rm["hits"], fps0, settings.pacing)
     n = len(template)
     total = sum(sh.frames for sh in template) / FPS
     drop_slot = next((i for i, sh in enumerate(template) if sh.section == "drop"), None)
@@ -727,6 +759,7 @@ def plan_hype(infos: MediaInfo | list[MediaInfo], settings: Settings, works: Pat
                 pos = max(1, drop_slot)
                 order = order[:pos] + [hero] + order[pos:]
             order += sorted(spare, key=lambda i: (pool[i][0], pool[i][1]))
+            order = _vary_scenes(order, pool, sources)
         own: list[tuple[int, float, float]] = []
 
         def free(si: int, a: float, b: float) -> bool:

@@ -51,12 +51,37 @@ CTA_TEXT = {
 
 CAPTION_STYLES = {
     # font is fetched from Google Fonts by HyperFrames (cached locally after first use)
-    "bold":  {"font": "Montserrat", "weight": 900, "size": 92, "upper": True,
-              "color": "#FFFFFF", "accent": "#FFE135", "stroke": 11, "box": False},
-    "box":   {"font": "Montserrat", "weight": 900, "size": 88, "upper": True,
-              "color": "#FFFFFF", "accent": "#22C55E", "stroke": 9, "box": True},
-    "clean": {"font": "Poppins", "weight": 700, "size": 74, "upper": False,
-              "color": "#FFFFFF", "accent": "#7DD3FC", "stroke": 0, "box": False},
+    "bold":    {"font": "Montserrat", "weight": 900, "size": 92, "upper": True, "kind": "bold",
+                "color": "#FFFFFF", "accent": "#FFE135", "stroke": 11, "box": False},
+    "box":     {"font": "Montserrat", "weight": 900, "size": 88, "upper": True, "kind": "box",
+                "color": "#FFFFFF", "accent": "#22C55E", "stroke": 9, "box": True},
+    "clean":   {"font": "Poppins", "weight": 700, "size": 74, "upper": False, "kind": "clean",
+                "color": "#FFFFFF", "accent": "#7DD3FC", "stroke": 0, "box": False},
+    # glowing coloured words
+    "neon":    {"font": "Montserrat", "weight": 900, "size": 90, "upper": True, "kind": "neon",
+                "color": "#FFFFFF", "accent": "#FF2E7E", "stroke": 0, "box": False},
+    # one huge word at a time, MrBeast style
+    "pop":     {"font": "Montserrat", "weight": 900, "size": 132, "upper": True, "kind": "pop",
+                "color": "#FFFFFF", "accent": "#FFE135", "stroke": 14, "box": False},
+    # small and subtle
+    "minimal": {"font": "Poppins", "weight": 700, "size": 60, "upper": False, "kind": "minimal",
+                "color": "#FFFFFF", "accent": "#FFFFFF", "stroke": 0, "box": False},
+}
+
+# where the captions sit (y of their centre in the 1080x1920 frame)
+CAPTION_POS = {"high": 640, "mid": 960, "low": 1150}
+
+# colour looks for the talking-head cutter (FFmpeg filters). The effects renderer has matching LUTs (fx.py).
+LOOK_FILTERS = {
+    "auto":      "eq=contrast=1.05:saturation=1.12",
+    "natural":   "",
+    "cinematic": "eq=contrast=1.1:saturation=1.05,colorbalance=rs=-0.06:gs=-0.01:bs=0.07:rh=0.07:gh=0.01:bh=-0.07",
+    "vivid":     "eq=contrast=1.08:saturation=1.38",
+    "warm":      "colorbalance=rs=0.05:rm=0.06:bm=-0.05:rh=0.03:bh=-0.05,eq=saturation=1.1",
+    "cold":      "colorbalance=rs=-0.04:bs=0.06:bm=0.05:rh=-0.03,eq=saturation=0.95",
+    "bw":        "hue=s=0,eq=contrast=1.18",
+    "vintage":   "curves=preset=vintage,eq=saturation=0.85",
+    "moody":     "eq=contrast=1.12:brightness=-0.04:saturation=0.72,colorbalance=bs=0.05:bm=0.03",
 }
 
 
@@ -88,8 +113,25 @@ class Settings:
     progress_bar: bool = True
     animator: str = "hyperframes"           # hyperframes | ass
 
+    caption_pos: str = "low"                # high | mid | low
+    look: str = "auto"                      # colour look, see LOOK_FILTERS
+    sfx: bool = True                        # sound effects (whoosh/pop on zooms and the hook in talking videos)
+
+    # copy an edit ("make it like this one", clone.py)
+    template: Path | None = None            # template.json made by `reelmaker clone`
+    template_audio: str = "auto"            # original = the template's own sound, mine = --music, auto = original
+                                            # unless other music was chosen
+
+    # voiceover (text to speech, voice.py)
+    voiceover: str | None = None            # the script, or "auto" = Claude writes it from the footage
+    voice: str | None = None                # e.g. da-DK-JeppeNeural
+    voice_rate: str | None = None           # e.g. +10%
+
+    # hand edits from the transcript editor
+    edits: Path | None = None               # {"cut": [[start, end], ...], "fix": {"<start>": "word"}}
+
     # audio
-    music: Path | None = None
+    music: Path | str | None = None         # a file, a link (downloaded) or beat:<style> (generated)
     music_volume: float = 0.12
     loudness: float = -14.0                 # LUFS, what TikTok/IG/YT normalise to
 
@@ -107,6 +149,8 @@ class Settings:
     # filled in while running
     style_notes: list[str] = field(default_factory=list)   # from the Reference Analyst
     speech_language: str | None = None                      # detected by the Transcriber
+    cut_ranges: list = field(default_factory=list)          # source ranges cut in the transcript editor
+    keep_all: bool = False                                  # the creator edited by hand: keep everything else
 
     def effective_max(self) -> float:
         limit = PLATFORM_LIMITS.get(self.platform, 90)
@@ -123,7 +167,11 @@ class Settings:
         p = dict(CAPTION_STYLES.get(self.caption_style, CAPTION_STYLES["bold"]))
         if self.accent:
             p["accent"] = self.accent
+        p["y"] = CAPTION_POS.get(self.caption_pos, CAPTION_POS["low"])
         return p
+
+    def look_filter(self) -> str:
+        return LOOK_FILTERS.get(self.look, LOOK_FILTERS["auto"]) if (self.enhance or self.look != "auto") else ""
 
     def to_dict(self) -> dict:
         d = asdict(self)

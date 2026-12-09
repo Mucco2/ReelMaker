@@ -13,7 +13,7 @@ from pathlib import Path
 from .config import CAPTION_STYLES, PACING, PLATFORM_LIMITS, Settings
 from .utils import ENGINE_DIR, WORK_DIR, PipelineError, find_tool
 
-COMMANDS = {"make", "analyze", "doctor"}
+COMMANDS = {"make", "analyze", "doctor", "clone", "transcribe", "beat", "tts", "publish"}
 
 
 def _make_parser() -> argparse.ArgumentParser:
@@ -25,6 +25,10 @@ def _make_parser() -> argparse.ArgumentParser:
                "  reelmaker https://youtu.be/xyz --max-duration 45 --hook \"This changed everything\"\n"
                "  reelmaker talk.mp4 --reference https://www.tiktok.com/@someone/video/123\n"
                "  reelmaker analyze https://www.instagram.com/reel/abc/\n"
+               "  reelmaker clone https://www.tiktok.com/@someone/video/123      (copy an edit -> template)\n"
+               "  reelmaker my_clip.mp4 --template templates/<name>/template.json\n"
+               "  reelmaker broll.mp4 --voiceover \"Did you know...\" --voice en-US-AndrewMultilingualNeural\n"
+               "  reelmaker cars.mp4 --music beat:phonk\n"
                "  reelmaker doctor",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -57,7 +61,21 @@ def _make_parser() -> argparse.ArgumentParser:
     m.add_argument("--no-cta", action="store_true")
     m.add_argument("--no-progress", dest="progress_bar", action="store_false", default=None)
     m.add_argument("--animator", choices=["hyperframes", "ass"], help="animation engine (default hyperframes)")
-    m.add_argument("--music", type=Path, help="background music file (auto-ducked under speech)")
+    m.add_argument("--music", help="background music: a file, a link (its sound is downloaded) or "
+                                   "beat:phonk|trap|house|epic|lofi (made on your PC)")
+    m.add_argument("--template", type=Path, help="copy an edit: template.json made by `reelmaker clone`")
+    m.add_argument("--template-music", choices=["original", "mine"],
+                   help="with --template: use the copied edit's own sound (default) or your --music")
+    m.add_argument("--voiceover", help="narrate the reel with this script (text to speech); 'auto' = Claude writes it")
+    m.add_argument("--voiceover-file", type=Path, help="read the voiceover script from a text file")
+    m.add_argument("--voice", help="voice for the voiceover, e.g. da-DK-JeppeNeural (see `reelmaker tts --list`)")
+    m.add_argument("--voice-rate", help="voice speed, e.g. +10%% or -5%%")
+    m.add_argument("--edits", type=Path, help="transcript edits (JSON from the window: words cut / corrected)")
+    m.add_argument("--look", choices=["auto", "natural", "cinematic", "vivid", "warm", "cold", "bw", "vintage", "moody"],
+                   help="colour look")
+    m.add_argument("--caption-pos", choices=["high", "mid", "low"], help="where the captions sit (default low)")
+    m.add_argument("--no-sfx", dest="sfx", action="store_false", default=None,
+                   help="no sound effects (whoosh/pop) in talking videos")
     m.add_argument("--music-volume", type=float, help="0.0-1.0, default 0.12")
     m.add_argument("--whisper-model", help="auto | tiny | base | small | medium | large-v3 | large-v3-turbo "
                                            "(default auto = large-v3-turbo, small for videos over 20 min)")
@@ -70,6 +88,35 @@ def _make_parser() -> argparse.ArgumentParser:
     a = sub.add_parser("analyze", help="study a reference reel and save its style")
     a.add_argument("input", help="link or file")
     a.add_argument("--save", type=Path, default=Path("style.json"))
+
+    c = sub.add_parser("clone", help="study an edit you like and save it as a template")
+    c.add_argument("input", help="link or file of the edit")
+    c.add_argument("--name", help="name of the template")
+    c.add_argument("--ai", choices=["auto", "on", "off"], default="auto")
+
+    t = sub.add_parser("transcribe", help="write down every word with its timing (JSON)")
+    t.add_argument("input", help="video file")
+    t.add_argument("--out", type=Path, required=True)
+    t.add_argument("--language")
+    t.add_argument("--whisper-model", default="auto")
+
+    b = sub.add_parser("beat", help="make a royalty-free beat")
+    b.add_argument("style", choices=["phonk", "trap", "house", "epic", "lofi"])
+    b.add_argument("--duration", type=float, default=60.0)
+    b.add_argument("--bpm", type=float)
+    b.add_argument("--out", type=Path)
+
+    v = sub.add_parser("tts", help="text to speech (or --list the voices)")
+    v.add_argument("text", nargs="?", default="")
+    v.add_argument("--voice")
+    v.add_argument("--rate")
+    v.add_argument("--list", action="store_true")
+
+    u = sub.add_parser("publish", help="upload a finished reel to your connected accounts")
+    u.add_argument("folder", type=Path, help="the reel's output folder (with reel.mp4 and post.txt)")
+    u.add_argument("--to", nargs="+", required=True, choices=["youtube", "tiktok", "instagram", "facebook"])
+    u.add_argument("--caption", help="caption with hashtags (default: from post.txt)")
+    u.add_argument("--privacy", default="public", help="youtube: public|unlisted|private; tiktok: SELF_ONLY etc.")
 
     sub.add_parser("doctor", help="check that everything is installed")
     return p
@@ -109,9 +156,26 @@ def _settings_from(args: argparse.Namespace) -> tuple[Settings, set[str]]:
     put("progress_bar", args.progress_bar)
     put("animator", args.animator)
     if args.music:
-        if not args.music.exists():
-            raise PipelineError(f"Music file not found: {args.music}")
-        put("music", args.music.resolve())
+        m = args.music.strip().strip('"')
+        if not m.lower().startswith(("beat:", "http://", "https://")) and not Path(m).exists():
+            raise PipelineError(f"Music file not found: {m}")
+        put("music", m)
+    if args.template:
+        if not args.template.exists():
+            raise PipelineError(f"Template not found: {args.template}")
+        put("template", args.template.resolve())
+    put("template_audio", args.template_music)
+    script = args.voiceover
+    if args.voiceover_file:
+        script = args.voiceover_file.read_text(encoding="utf-8")
+    put("voiceover", script.strip() if script and script.strip() else None)
+    put("voice", args.voice)
+    put("voice_rate", args.voice_rate)
+    if args.edits:
+        put("edits", args.edits.resolve())
+    put("look", args.look)
+    put("caption_pos", args.caption_pos)
+    put("sfx", args.sfx)
     put("music_volume", args.music_volume)
     put("whisper_model", args.whisper_model)
     put("language", args.language)
@@ -146,6 +210,8 @@ def doctor() -> int:
     has_key = bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
                    or (Path.home() / ".config" / "anthropic").exists())
     line("Claude AI director", has_key, "set ANTHROPIC_API_KEY to enable (optional)", optional=True)
+    line("edge-tts (voices)", importlib.util.find_spec("edge_tts") is not None, "voiceover / text to speech",
+         optional=True)
     print("All good!" if ok else "Something is missing - run setup.bat")
     return 0 if ok else 1
 
@@ -165,6 +231,46 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "doctor":
             return doctor()
+        if args.command == "clone":
+            from .clone import analyze as clone_edit
+            s = Settings()
+            s.ai = args.ai
+            tpl = clone_edit(args.input, s, name=args.name)
+            print(json.dumps({k: tpl[k] for k in ("name", "duration", "summary", "look", "pacing") if k in tpl},
+                             indent=2, ensure_ascii=False))
+            return 0
+        if args.command == "transcribe":
+            from .transcribe import transcribe
+            from .utils import file_fingerprint, probe, slugify
+            v = Path(args.input).resolve()
+            info = probe(v)
+            w = WORK_DIR / f"{slugify(v.stem)}_{file_fingerprint(v)}"
+            w.mkdir(parents=True, exist_ok=True)
+            tr = transcribe(v, w, args.whisper_model, args.language, info.has_audio, duration=info.duration)
+            tr["duration"] = info.duration
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(tr, ensure_ascii=False), encoding="utf-8")
+            print(f"TRANSCRIPT={args.out.resolve()}", flush=True)
+            return 0
+        if args.command == "beat":
+            from .beats import generate
+            out = generate(args.style, args.duration, args.bpm, out=args.out.resolve() if args.out else None)
+            print(f"BEAT={out}", flush=True)
+            return 0
+        if args.command == "tts":
+            from .voice import list_voices, synthesize
+            if args.list or not args.text:
+                for v in list_voices():
+                    print(f"{v['id']:<34} {v['label']}")
+                return 0
+            wav, tr = synthesize(args.text, args.voice, args.rate)
+            print(f"VOICE={wav}  ({tr.get('duration', 0):.1f}s)", flush=True)
+            return 0
+        if args.command == "publish":
+            from .publish import publish_folder
+            res = publish_folder(args.folder, args.to, caption=args.caption, privacy=args.privacy)
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+            return 0 if all(r.get("ok") for r in res.values()) else 3
         if args.command == "analyze":
             from .reference import analyze
             profile = analyze(args.input, WORK_DIR / "references", save_to=args.save.resolve())

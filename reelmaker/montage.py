@@ -142,17 +142,35 @@ MIN_BEAT_STRENGTH = 0.12   # normalised autocorrelation needed to trust a tempo 
 ONSET_LATENCY = 0.020      # spectral flux peaks ~20 ms before the hit; calibrated on kick/click tracks 85-174 BPM
 
 
-def _onset_envelope(y: np.ndarray, sr: int, hop: int = 512, n_fft: int = 2048):
-    """Spectral-flux onset strength. Frames are CENTRED (padding), so frame i is at time i*hop/sr."""
+def _onset_envelope(y: np.ndarray, sr: int, hop: int = 512, n_fft: int = 2048, low_weight: float = 0.0):
+    """Spectral-flux onset strength. Frames are CENTRED (padding), so frame i is at time i*hop/sr.
+
+    low_weight > 0 adds the flux of the bass band (< 180 Hz) on top: kick drums define the beat, so this stops
+    syncopated chords / offbeat hi-hats (house, garage) from pulling the tempo to 2/3 or 3/2 of the real one."""
     y = np.concatenate([np.zeros(n_fft // 2, dtype=y.dtype), y, np.zeros(n_fft // 2, dtype=y.dtype)])
     n = 1 + (len(y) - n_fft) // hop
     if n < 16:
         return None, hop / sr
-    idx = np.arange(n_fft)[None, :] + hop * np.arange(n)[:, None]
-    frames = y[idx].astype(np.float32) * np.hanning(n_fft).astype(np.float32)
-    mag = np.abs(np.fft.rfft(frames, axis=1)).astype(np.float32)
-    logm = np.log1p(10.0 * mag)
-    flux = np.concatenate([[0.0], np.maximum(0.0, np.diff(logm, axis=0)).sum(axis=1)])
+    win = np.hanning(n_fft).astype(np.float32)
+    flux = np.zeros(n, np.float32)
+    low = np.zeros(n, np.float32)
+    band = np.fft.rfftfreq(n_fft, 1 / sr) < 180
+    prev = prev_low = None
+    for a in range(0, n, 4000):                       # in blocks: long songs would need GBs at once
+        b = min(n, a + 4000)
+        idx = np.arange(n_fft)[None, :] + hop * np.arange(a, b)[:, None]
+        logm = np.log1p(10.0 * np.abs(np.fft.rfft(y[idx].astype(np.float32) * win, axis=1)).astype(np.float32))
+        lm = logm[:, band]
+        full = logm if prev is None else np.vstack([prev, logm])
+        lows = lm if prev_low is None else np.vstack([prev_low, lm])
+        d = np.maximum(0.0, np.diff(full, axis=0)).sum(axis=1)
+        dl = np.maximum(0.0, np.diff(lows, axis=0)).sum(axis=1)
+        if prev is None:
+            d, dl = np.concatenate([[0.0], d]), np.concatenate([[0.0], dl])
+        flux[a:b], low[a:b] = d, dl
+        prev, prev_low = logm[-1:], lm[-1:]
+    if low_weight > 0 and low.max() > 0 and flux.max() > 0:
+        flux = flux / (np.percentile(flux, 95) + 1e-9) + low_weight * low / (np.percentile(low, 95) + 1e-9)
     k = max(3, int(0.4 * sr / hop))
     trend = np.convolve(flux, np.ones(k) / k, mode="same")
     return np.maximum(0.0, flux - trend), hop / sr
@@ -165,25 +183,51 @@ def beat_grid(music: Path, start: float, dur: float) -> tuple[float, float] | No
     env, dt = _onset_envelope(y, sr)
     if env is None or env.max() <= 0:
         return None
-    es = np.convolve(env, [0.25, 0.5, 0.25], mode="same")   # smoothing keeps one tempo peak per lag
-    e = es - es.mean()
-    ac = np.correlate(e, e, mode="full")[len(e) - 1:]
-    if ac[0] <= 0:
+    env_t, _ = _onset_envelope(y, sr, low_weight=1.5)      # tempo is chosen with the kick drum weighted up
+    if env_t is None:
+        env_t = env
+
+    def acf(x: np.ndarray) -> np.ndarray:
+        xs = np.convolve(x, [0.25, 0.5, 0.25], mode="same")   # smoothing keeps one tempo peak per lag
+        xs = xs - xs.mean()
+        return np.correlate(xs, xs, mode="full")[len(xs) - 1:]
+
+    ac, acu = acf(env_t), acf(env)
+    if ac[0] <= 0 or acu[0] <= 0:
         return None
-    lags = np.arange(len(ac))
     lo, hi = int(60 / 200 / dt), int(60 / 60 / dt)
     if hi >= len(ac) or lo < 1:
         return None
-    cand = lags[lo:hi]
+    cand = np.arange(lo, hi)
+    score = ac[cand].astype(float)
+    for mult, w in ((2, 0.5), (4, 0.5)):                          # the beat's multiples should line up with bars
+        idx = cand * mult
+        ok = idx < len(ac)
+        score[ok] += w * ac[idx[ok]]
     bpm = 60.0 / (cand * dt)
     prior = np.exp(-0.5 * (np.log2(bpm / 120.0) / 0.8) ** 2)   # prefer common tempos around 120 BPM
-    best = cand[int(np.argmax(ac[lo:hi] * prior))]
-    if ac[best] / ac[0] < MIN_BEAT_STRENGTH:                    # no steady pulse (noise, ambient, speech)
+    best = int(cand[int(np.argmax(score * prior))])
+
+    def at(a: np.ndarray, lag: float) -> float:
+        i = int(round(lag))
+        return float(a[max(0, i - 1):i + 2].max()) if 0 < i < len(a) - 2 else 0.0
+
+    # Syncopation (phonk kicks, house chord stabs) can make 2/3 or 3/2 of the real beat look strongest. The real
+    # beat is the one whose 4- and 8-beat multiples (bars) repeat best: songs repeat per bar, not per 1.5 bars.
+    def bar_score(lag: float) -> float:
+        return ((at(acu, 4 * lag) + at(acu, 8 * lag)) / acu[0] + (at(ac, 4 * lag) + at(ac, 8 * lag)) / ac[0]) / 2
+
+    opts = [float(best)] + [best * r for r in (2 / 3, 1.5) if lo <= best * r < hi * 1.5]
+    good = [L for L in opts if at(ac, L) >= 0.4 * at(ac, best)]
+    chosen = max(good, key=bar_score) if good else float(best)
+    best = int(round(chosen))
+    if max(ac[best] / ac[0], acu[best] / acu[0]) < MIN_BEAT_STRENGTH:   # no steady pulse (noise, ambient, speech)
         return None
     if 1 <= best < len(ac) - 1:                                  # parabolic refinement
         a, b, c = ac[best - 1], ac[best], ac[best + 1]
         denom = a - 2 * b + c
         shift = 0.5 * (a - c) / denom if denom != 0 else 0.0
+        shift = float(np.clip(shift, -0.5, 0.5))
     else:
         shift = 0.0
     period = (best + shift) * dt

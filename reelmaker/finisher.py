@@ -25,65 +25,100 @@ VOICE_CHAIN = ("highpass=f=75,afftdn=nf=-25,"
 MONTAGE_CHAIN = "acompressor=threshold=-16dB:ratio=2:attack=10:release=150"   # no denoise: keep engine/crowd sound
 
 
+def _beat_synced(plan: EditPlan) -> bool:
+    """Montage and voiceover reels start the song at a chosen beat (and loop whole bars)."""
+    return plan.mode in ("montage", "voiceover")
+
+
 def _music_input(settings: Settings, plan: EditPlan) -> list:
     """Music input args; a montage starts the song at the chosen beat."""
-    montage = plan.mode == "montage"
     # A montage with a beat grid loops a whole number of beats in the filter instead (stays on the beat).
     # No input -ss: seeking into an MP3 drops the first hit (bit reservoir), so the start is trimmed in the
     # filter graph, which is sample-exact.
-    args = [] if (montage and plan.music_loop > 0) else ["-stream_loop", "-1"]
+    args = [] if (_beat_synced(plan) and plan.music_loop > 0) else ["-stream_loop", "-1"]
     return args + ["-i", Path(settings.music).resolve()]
 
 
-def _extra_inputs(settings: Settings, plan: EditPlan, first: int) -> tuple[list, int | None, int | None]:
-    """Input args for the music and the sound-effect track; returns (args, music index, sfx index)."""
+def _extra_inputs(settings: Settings, plan: EditPlan, first: int) -> tuple[list, dict]:
+    """Input args for the music, the sound-effect track and the voiceover; returns (args, {name: input index})."""
     args: list = []
-    music_idx = sfx_idx = None
     idx = first
+    where: dict = {"music": None, "sfx": None, "voice": None}
     if settings.music:
         args += _music_input(settings, plan)
-        music_idx = idx
+        where["music"] = idx
         idx += 1
     if plan.sfx and Path(plan.sfx).exists():
         args += ["-i", Path(plan.sfx).resolve()]
-        sfx_idx = idx
-    return args, music_idx, sfx_idx
+        where["sfx"] = idx
+        idx += 1
+    if plan.voice and Path(plan.voice).exists():
+        args += ["-i", Path(plan.voice).resolve()]
+        where["voice"] = idx
+    return args, where
 
 
-def _audio_graph(settings: Settings, music_idx: int | None, plan: EditPlan | None = None,
-                 duration: float = 0.0, sfx_idx: int | None = None) -> str:
-    """Filtergraph producing [mix] from [0:a] (+ optional music and sound effects)."""
-    montage = plan is not None and plan.mode == "montage"
-    fx = (f"[{sfx_idx}:a]aresample=48000,aformat=channel_layouts=stereo[fx];" if sfx_idx is not None else "")
-    if music_idx is None:
-        if fx:
-            return (f"[0:a]{MONTAGE_CHAIN if montage else VOICE_CHAIN}[orig];{fx}"
-                    f"[orig][fx]amix=inputs=2:duration=first:normalize=0[mix]")
-        return f"[0:a]{MONTAGE_CHAIN if montage else VOICE_CHAIN}[mix]"
-    if montage:   # the music leads, the original sound sits underneath
-        fade = max(0.0, duration - 1.2)
-        s = max(0.0, plan.music_start)
-        if plan.music_loop > 0:   # cut the song at the first beat; if it's too short, repeat whole beats
-            loop = (f"atrim=start={s:.4f}:end={s + plan.music_loop:.4f},asetpts=PTS-STARTPTS,"
-                    f"aloop=loop=-1:size={int(round(plan.music_loop * 48000))},")
-        else:
-            loop = f"atrim=start={s:.4f},asetpts=PTS-STARTPTS," if s > 0 else ""
-        return (f"[0:a]{MONTAGE_CHAIN},volume=0.32[orig];"
-                f"[{music_idx}:a]aresample=48000,{loop}aformat=channel_layouts=stereo,"
-                f"afade=t=in:st=0:d=0.005,afade=t=out:st={fade:.3f}:d=1.2[mu];"   # keep the first beat's punch
-                + (f"{fx}[orig][mu][fx]amix=inputs=3:duration=first:normalize=0[mix]" if fx else
-                   "[orig][mu]amix=inputs=2:duration=first:normalize=0[mix]"))
-    return (f"[0:a]{VOICE_CHAIN},asplit=2[vo1][vo2];"
-            f"[{music_idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume={settings.music_volume:.3f}[mu];"
-            f"[mu][vo2]sidechaincompress=threshold=0.04:ratio=8:attack=15:release=400[duck];"
-            f"[vo1][duck]amix=inputs=2:duration=first:normalize=0[mix]")
+def _song(settings: Settings, plan: EditPlan, music_idx: int, duration: float, volume: float) -> str:
+    """[mu]: the song trimmed to the chosen beat (looped in whole bars if short), faded out at the end."""
+    fade = max(0.0, duration - 1.2)
+    s = max(0.0, plan.music_start)
+    if plan.music_loop > 0:   # cut the song at the first beat; if it's too short, repeat whole beats
+        loop = (f"atrim=start={s:.4f}:end={s + plan.music_loop:.4f},asetpts=PTS-STARTPTS,"
+                f"aloop=loop=-1:size={int(round(plan.music_loop * 48000))},")
+    else:
+        loop = f"atrim=start={s:.4f},asetpts=PTS-STARTPTS," if s > 0 else ""
+    return (f"[{music_idx}:a]aresample=48000,{loop}aformat=channel_layouts=stereo,volume={volume:.3f},"
+            f"afade=t=in:st=0:d=0.005,afade=t=out:st={fade:.3f}:d=1.2")   # keep the first beat's punch
+
+
+def _audio_graph(settings: Settings, where: dict, plan: EditPlan, duration: float = 0.0) -> str:
+    """Filtergraph producing [mix] from [0:a] (+ optional music, sound effects and voiceover)."""
+    music_idx, sfx_idx, voice_idx = where.get("music"), where.get("sfx"), where.get("voice")
+    montage = plan.mode == "montage"
+    parts: list[str] = []
+    ins: list[str] = []
+    if sfx_idx is not None:
+        parts.append(f"[{sfx_idx}:a]aresample=48000,aformat=channel_layouts=stereo[fx]")
+    if plan.mode == "voiceover" and voice_idx is not None:
+        # the voice leads; footage sound and music duck under it
+        n_sc = 2 if music_idx is not None else 1
+        parts.append(f"[{voice_idx}:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=70,"
+                     "acompressor=threshold=-18dB:ratio=2.5:attack=5:release=120:makeup=1.5,"
+                     f"apad,asplit={n_sc + 1}[vo]" + "".join(f"[sc{i}]" for i in range(n_sc)))
+        parts.append(f"[0:a]{MONTAGE_CHAIN},volume=0.25[orig0]")
+        parts.append("[orig0][sc0]sidechaincompress=threshold=0.05:ratio=6:attack=20:release=350[orig]")
+        ins += ["[orig]", "[vo]"]
+        if music_idx is not None:
+            parts.append(_song(settings, plan, music_idx, duration, max(settings.music_volume, 0.12) * 2.2) + "[mu0]")
+            parts.append("[mu0][sc1]sidechaincompress=threshold=0.035:ratio=7:attack=15:release=450[mu]")
+            ins.append("[mu]")
+    elif music_idx is None:
+        parts.append(f"[0:a]{MONTAGE_CHAIN if montage else VOICE_CHAIN}[orig]")
+        ins.append("[orig]")
+    elif montage:   # the music leads, the original sound sits underneath
+        parts.append(f"[0:a]{MONTAGE_CHAIN},volume=0.32[orig]")
+        parts.append(_song(settings, plan, music_idx, duration, 1.0) + "[mu]")
+        ins += ["[orig]", "[mu]"]
+    else:           # talking video: music ducks under the voice
+        parts.append(f"[0:a]{VOICE_CHAIN},asplit=2[orig][vo2]")
+        parts.append(f"[{music_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                     f"volume={settings.music_volume:.3f}[mu0]")
+        parts.append("[mu0][vo2]sidechaincompress=threshold=0.04:ratio=8:attack=15:release=400[mu]")
+        ins += ["[orig]", "[mu]"]
+    if sfx_idx is not None:
+        ins.append("[fx]")
+    if len(ins) == 1:
+        parts.append(f"{ins[0]}anull[mix]")
+    else:   # duration=first: the footage's own track has exactly the reel's length
+        parts.append("".join(ins) + f"amix=inputs={len(ins)}:duration=first:normalize=0[mix]")
+    return ";".join(parts)
 
 
 def _measure_loudness(edited: Path, settings: Settings, plan: EditPlan, duration: float) -> dict | None:
     cmd = [ffmpeg(), "-hide_banner", "-nostats", "-i", edited]
-    extra, music_idx, sfx_idx = _extra_inputs(settings, plan, 1)
+    extra, where = _extra_inputs(settings, plan, 1)
     cmd += extra
-    graph = _audio_graph(settings, music_idx, plan, duration, sfx_idx) + \
+    graph = _audio_graph(settings, where, plan, duration) + \
         f";[mix]loudnorm=I={settings.loudness}:TP=-1.5:LRA=11:print_format=json[out]"
     cmd += ["-filter_complex", graph, "-map", "[out]", "-t", f"{duration:.3f}", "-f", "null", "-"]
     try:
@@ -132,10 +167,10 @@ def finish(edited: Path, overlay: OverlayResult, plan: EditPlan, settings: Setti
         idx += 1
     elif overlay.kind == "ass" and overlay.path:
         v_graph = f"[0:v]ass={overlay.path.name},format=yuv420p[v]"   # relative path: run from work dir
-    extra, music_idx, sfx_idx = _extra_inputs(settings, plan, idx)
+    extra, where = _extra_inputs(settings, plan, idx)
     cmd += extra
 
-    a_graph = _audio_graph(settings, music_idx, plan, duration, sfx_idx) + \
+    a_graph = _audio_graph(settings, where, plan, duration) + \
         f";[mix]{_loudnorm(settings, meas)},aresample=48000[a]"
     cmd += ["-filter_complex", f"{v_graph};{a_graph}", "-map", "[v]", "-map", "[a]",
             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-profile:v", "high", "-level:v", "4.2",

@@ -51,6 +51,10 @@ DEFAULTS = {
     "hook": "", "reference": "", "max_len": "60", "count": 1, "style": "bold", "accent": "",
     "pacing": "normal", "language": "", "music": "", "cta": "", "no_cta": False,
     "captions": True, "zoom": True, "progress": True, "fillers": True, "enhance": True,
+    # new: copy an edit, voiceover, looks, transcript edits
+    "template": "", "template_audio": True,
+    "script": "", "voice": "da-DK-JeppeNeural", "voice_rate": "+5%",
+    "look": "auto", "caption_pos": "low", "sfx": True, "music_volume": "0.12", "edits": "",
 }
 
 
@@ -75,6 +79,30 @@ def build_command(video: str | list[str], opts: dict, python: str | None = None)
     cmd = [python or python_for_subprocess(), "-m", "reelmaker", "make", *videos]
     if o.get("mode") in ("speech", "montage"):
         cmd += ["--mode", o["mode"]]
+    if o.get("mode") == "voiceover":
+        script = " ".join(str(o.get("script") or "").split()) or "auto"
+        cmd += ["--voiceover=" + script]
+        if o.get("voice"):
+            cmd += ["--voice", str(o["voice"])]
+        if str(o.get("voice_rate") or "").strip():
+            cmd += ["--voice-rate=" + str(o["voice_rate"]).strip()]
+    if str(o.get("template") or "").strip():
+        cmd += ["--template", str(o["template"]).strip()]
+        cmd += ["--template-music", "original" if o.get("template_audio", True) else "mine"]
+    if o.get("look") and o["look"] != "auto":
+        cmd += ["--look", o["look"]]
+    if o.get("caption_pos") in ("high", "mid"):
+        cmd += ["--caption-pos", o["caption_pos"]]
+    if not o.get("sfx", True):
+        cmd += ["--no-sfx"]
+    if str(o.get("edits") or "").strip() and o.get("mode") != "voiceover":
+        cmd += ["--edits", str(o["edits"]).strip()]
+    try:
+        vol = float(str(o.get("music_volume") or "").strip())
+        if 0 <= vol <= 1 and abs(vol - 0.12) > 1e-6:
+            cmd += ["--music-volume", f"{vol:.2f}"]
+    except ValueError:
+        pass
     if o.get("fx") in ("insane", "classic"):
         cmd += ["--fx", o["fx"]]
     cmd += ["--text-language", "da"]          # Danish hook/post text for videos without speech
@@ -174,7 +202,7 @@ def load_settings() -> dict:
         return dict(DEFAULTS)
 
 
-NOT_REMEMBERED = {"hook", "prompt"}   # they belong to one video, so they are not carried over to the next
+NOT_REMEMBERED = {"hook", "prompt", "script", "edits", "template"}   # they belong to one video
 
 
 def save_settings(opts: dict) -> None:

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .config import FPS, HEIGHT, WIDTH, Settings
 from .cutter import Timeline
-from .director import EditPlan, clean_word, is_filler
+from .director import EditPlan, clean_word, removed
 from .transcribe import all_words
 from .utils import ENGINE_DIR, PipelineError, Stopwatch, log, probe, run, warn
 
@@ -59,14 +59,19 @@ def build_chunks(transcript: dict, plan: EditPlan, tl: Timeline, settings: Setti
     style = settings.caption_params()
     max_words = 3 if style["upper"] else 4
     max_chars = 16 if style["upper"] else 22
+    if style.get("kind") == "pop":          # one huge word at a time
+        max_words, max_chars = 1, 40
+    elif style.get("kind") == "minimal":
+        max_words, max_chars = 5, 30
     mapped: list[tuple[CapWord, str]] = []
     if plan.mode == "montage":      # the few stray words would land on unrelated clips
         return []
-    for w in all_words(transcript):
-        if settings.remove_fillers and is_filler(w, settings.speech_language):
+    voice = plan.voice_transcript
+    for w in all_words(voice if voice else transcript):
+        if not voice and removed(w, settings):
             continue
-        r = tl.map_range(w["start"], w["end"])
-        if not r:
+        r = (w["start"], w["end"]) if voice else tl.map_range(w["start"], w["end"])
+        if not r or r[0] >= tl.duration:
             continue
         text = _display(w["word"], style["upper"])
         if not text:
@@ -122,6 +127,10 @@ _HTML = """<!doctype html>
        -webkit-text-stroke: __STROKE__px #000; paint-order: stroke fill;
        text-shadow: 0 6px 16px rgba(0,0,0,0.55); }
   .w.em { color: __ACCENT__; }
+  .cap.neon .w, .cap.neon .w.em { -webkit-text-stroke: 0; color: #FFFFFF;
+                 text-shadow: 0 0 6px __ACCENT__, 0 0 18px __ACCENT__, 0 0 40px __ACCENT__, 0 4px 10px rgba(0,0,0,0.6); }
+  .cap.minimal .w { -webkit-text-stroke: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.75); }
+  .cap.pop .w { text-shadow: 0 12px 0 rgba(0,0,0,0.55), 0 0 34px rgba(0,0,0,0.45); }
   #hook { position: absolute; left: 60px; right: 60px; top: __HOOKY__px; text-align: center;
           opacity: 0; visibility: hidden; }
   #hook span { display: inline-block; background: #FFFFFF; color: #111111; padding: 18px 34px;
@@ -198,9 +207,10 @@ _HTML = """<!doctype html>
   }
 
   const caps = document.getElementById("caps");
+  const kind = DATA.kind || "bold";
   DATA.chunks.forEach((c, ci) => {
     const el = document.createElement("div");
-    el.className = "cap";
+    el.className = "cap " + kind;
     el.style.fontSize = c.size + "px";
     const spans = c.w.map((w) => {
       const sp = document.createElement("span");
@@ -211,12 +221,31 @@ _HTML = """<!doctype html>
       return sp;
     });
     caps.appendChild(el);
+    if (kind === "pop") {                 // one word slams in, every third one in the accent colour
+      const rot = ci % 2 ? 5 : -5;
+      if (ci % 3 === 0 || (c.w[0] && c.w[0].x)) spans.forEach(sp => sp.style.color = accent);
+      tl.fromTo(el, { autoAlpha: 0, scale: 1.8, rotation: rot * 2 },
+                { autoAlpha: 1, scale: 1, rotation: rot / 2, duration: 0.12, ease: "back.out(3)" }, c.s);
+      tl.to(el, { autoAlpha: 0, duration: 0.04 }, Math.max(c.s, c.e - 0.04));
+      return;
+    }
+    if (kind === "minimal") {             // soft fade, the spoken word lights up
+      tl.fromTo(el, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.18, ease: "power2.out" }, c.s);
+      c.w.forEach((w, wi) => {
+        tl.fromTo(spans[wi], { opacity: 0.55 }, { opacity: 1, duration: 0.08 }, w.s);
+      });
+      tl.to(el, { autoAlpha: 0, duration: 0.08 }, Math.max(c.s, c.e - 0.08));
+      return;
+    }
     tl.fromTo(el, { autoAlpha: 0, scale: 0.8, y: 20 },
               { autoAlpha: 1, scale: 1, y: 0, duration: 0.14, ease: "back.out(2.2)" }, c.s);
     c.w.forEach((w, wi) => {
       const sp = spans[wi];
       const rest = w.x ? accent : base;
-      if (box) {
+      if (kind === "neon") {              // the spoken word lights up; the others glow dimmer
+        tl.fromTo(sp, { scale: 1, opacity: 0.72 }, { scale: 1.16, opacity: 1, duration: 0.07 }, w.s);
+        tl.to(sp, { scale: 1, opacity: 0.72, duration: 0.07 }, Math.max(w.s + 0.07, w.e));
+      } else if (box) {
         tl.fromTo(sp, { backgroundColor: "rgba(0,0,0,0)", scale: 1 },
                   { backgroundColor: accent, scale: 1.08, duration: 0.07 }, w.s);
         tl.to(sp, { backgroundColor: "rgba(0,0,0,0)", scale: 1, duration: 0.07 }, Math.max(w.s + 0.07, w.e));
@@ -260,7 +289,7 @@ def _timed_overlays(plan: EditPlan, settings: Settings, D: float) -> tuple[dict 
     hook = None
     if plan.hook:
         hook = {"text": plan.hook.upper(), "s": 0.05, "e": round(min(3.2, max(1.5, D * 0.35)), 3)}
-        if plan.shots:                    # insane montage: big title, one word per beat, gone on the drop
+        if plan.shots and plan.mode == "montage":   # insane montage: big title, one word per beat, gone on the drop
             hook["big"] = True
             if plan.hook_end:
                 hook["e"] = round(plan.hook_end, 3)
@@ -294,6 +323,7 @@ def render_hyperframes(chunks: list[Chunk], plan: EditPlan, settings: Settings, 
     hook, cta = _timed_overlays(plan, settings, D)
     data = {
         "D": round(D, 3), "color": style["color"], "accent": style["accent"], "box": style["box"],
+        "kind": style.get("kind", "bold"),
         "bar": settings.progress_bar, "hook": hook, "cta": cta,
         "chunks": [{"s": c.start, "e": c.end, "size": _font_size(c, style["size"], style["upper"]),
                     "w": [{"t": w.text, "s": w.start, "e": w.end, "x": w.emph} for w in c.words]}
@@ -303,7 +333,7 @@ def render_hyperframes(chunks: list[Chunk], plan: EditPlan, settings: Settings, 
     html = (_HTML
             .replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
             .replace("__W__", str(WIDTH)).replace("__H__", str(HEIGHT)).replace("__FPS__", str(FPS))
-            .replace("__D__", f"{D:.3f}").replace("__CAPY__", str(CAPTION_Y)).replace("__SAFEX__", str(SAFE_X))
+            .replace("__D__", f"{D:.3f}").replace("__CAPY__", str(style.get("y", CAPTION_Y))).replace("__SAFEX__", str(SAFE_X))
             .replace("__HOOKY__", str(HOOK_Y)).replace("__CTAY__", str(CTA_Y))
             .replace("__HOOKSIZE__", str(hook_size))
             .replace("__HOOKBIG__", str(118 if not hook or len(hook["text"]) <= 20
@@ -351,8 +381,12 @@ def _ass_escape(text: str) -> str:
 def write_ass(chunks: list[Chunk], plan: EditPlan, settings: Settings, D: float, path: Path) -> Path:
     style = settings.caption_params()
     base, acc = _ass_color(style["color"]), _ass_color(style["accent"])
-    outline = max(4, style["stroke"] - 3)
+    outline = max(4, style["stroke"] - 3) if style["stroke"] else 2
     cap_size = int(style["size"] * 1.3)   # libass sizes by ascent+descent, so it needs a bigger number than CSS
+    cap_y = style.get("y", CAPTION_Y)
+    kind = style.get("kind", "bold")
+    out_col = acc if kind == "neon" else "&H00000000"
+    glow = "\\blur5" if kind == "neon" else ""
     lines = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {WIDTH}", f"PlayResY: {HEIGHT}",
         "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
@@ -360,7 +394,7 @@ def write_ass(chunks: list[Chunk], plan: EditPlan, settings: Settings, D: float,
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
         "MarginR, MarginV, Encoding",
-        f"Style: Cap,Arial Black,{cap_size},{base},{base},&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},3,5,{SAFE_X},{SAFE_X},0,1",
+        f"Style: Cap,Arial Black,{cap_size},{base},{base},{out_col},&H80000000,-1,0,0,0,100,100,0,0,1,{outline},3,5,{SAFE_X},{SAFE_X},0,1",
         "Style: Hook,Arial Black,72,&H00111111,&H00111111,&H00FFFFFF,&H00FFFFFF,-1,0,0,0,100,100,0,-2,3,18,0,5,80,80,0,1",
         f"Style: Cta,Arial Black,54,&H00111111,&H00111111,{acc},{acc},-1,0,0,0,100,100,0,0,3,16,0,5,80,80,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -388,7 +422,7 @@ def write_ass(chunks: list[Chunk], plan: EditPlan, settings: Settings, D: float,
                     parts.append(tag + _ass_escape(x.text))
                 pop = "\\fscx80\\fscy80\\t(0,120,\\fscx100\\fscy100)" if i == 0 else ""
                 lines.append(f"Dialogue: 1,{_ass_time(s)},{_ass_time(e)},Cap,,0,0,0,,"
-                             f"{{\\pos({WIDTH // 2},{CAPTION_Y})\\fs{size}{pop}}}" + " ".join(parts))
+                             f"{{\\pos({WIDTH // 2},{cap_y})\\fs{size}{pop}{glow}}}" + " ".join(parts))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
     return path
 

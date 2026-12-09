@@ -27,6 +27,10 @@ from pathlib import Path
 from . import gui as core          # shared helpers: build_command, parse_line, settings, post text
 from .utils import APP_DIR, OUTPUT_DIR, WORK_DIR, find_tool, probe, run
 
+TEMPLATES = APP_DIR / "templates"
+MUSIC_LIB = APP_DIR / "music"
+AUDIO_DIRS = [WORK_DIR / "ui-tts", WORK_DIR / "beats", WORK_DIR / "music-links", WORK_DIR / "ui-previews", MUSIC_LIB]
+
 HTML_FILE = Path(__file__).with_name("webui") / "index.html"
 UPLOADS = WORK_DIR / "uploads"
 THUMBS = WORK_DIR / "ui-thumbs"
@@ -206,6 +210,88 @@ class Job:
 JOB: Job | None = None
 
 
+# --------------------------------------------------------------------------- small background tasks
+
+class Task:
+    """Something the window waits for (analysing an edit, transcribing, making a beat, uploading ...)."""
+
+    def __init__(self, kind: str):
+        self.id = secrets.token_hex(6)
+        self.kind = kind
+        self.lock = threading.Lock()
+        self.running, self.ok = True, False
+        self.status, self.error = "Starter…", ""
+        self.progress: dict = {}
+        self.result = None
+        self.proc: subprocess.Popen | None = None
+        self.started = time.time()
+
+    def snapshot(self) -> dict:
+        with self.lock:
+            return {"id": self.id, "kind": self.kind, "running": self.running, "ok": self.ok, "status": self.status,
+                    "error": self.error, "progress": dict(self.progress), "result": self.result,
+                    "elapsed": round(time.time() - self.started)}
+
+
+TASKS: dict[str, Task] = {}
+
+
+def start_task(kind: str, fn) -> Task:
+    """Run fn(task) in a thread; its return value becomes task.result."""
+    t = Task(kind)
+    TASKS[t.id] = t
+    for old in [k for k, v in TASKS.items() if not v.running and time.time() - v.started > 3600]:
+        TASKS.pop(old, None)
+
+    def body():
+        try:
+            res = fn(t)
+            with t.lock:
+                t.result, t.ok = res, True
+        except Exception as e:
+            _log(traceback.format_exc())
+            with t.lock:
+                t.error = str(e).replace("ERROR:", "").strip() or type(e).__name__
+        finally:
+            with t.lock:
+                t.running = False
+    threading.Thread(target=body, daemon=True).start()
+    return t
+
+
+def run_cli(t: Task, args: list[str], status: dict[str, str] | None = None) -> list[str]:
+    """Run `python -m reelmaker <args>` for a task, keep its output, raise with the error if it fails."""
+    env = os.environ.copy()
+    env.update({"NO_COLOR": "1", "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"})
+    proc = subprocess.Popen([core.python_for_subprocess(), "-m", "reelmaker", *args], cwd=str(APP_DIR), env=env,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace", bufsize=1, creationflags=CREATE_NO_WINDOW)
+    t.proc = proc
+    lines: list[str] = []
+    for raw in proc.stdout:
+        line = core.ANSI_RE.sub("", raw).rstrip()
+        if not line:
+            continue
+        lines.append(line)
+        m = re.search(r"(\d+)%\|", line)
+        with t.lock:
+            if m:
+                t.status = f"Henter talemodellen… {m.group(1)}%"
+            else:
+                for key, text in (status or {}).items():
+                    if key in line:
+                        t.status = text
+    rc = proc.wait()
+    if rc != 0:
+        err = [ln for ln in lines if "ERROR" in ln or "Error" in ln] or lines[-6:]
+        raise RuntimeError("\n".join(err[-6:]) or f"stoppede (kode {rc})")
+    return lines
+
+
+def _key(text: str) -> str:
+    return hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()[:14]
+
+
 # --------------------------------------------------------------------------- helpers for the page
 
 def pick_file(kind: str) -> str | list[str]:
@@ -358,16 +444,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
             if url.path == "/favicon.ico":
                 return self._send(204, b"", "image/x-icon")
+            if url.path in ("/callback", "/callback/"):        # sign-in coming back from Google / TikTok
+                return self._oauth_callback(qs)
             if not url.path.startswith("/api/") or not self._guard(qs):
                 if not url.path.startswith("/api/"):
                     self._send(404, b"not found", "text/plain")
                 return
             if url.path == "/api/state":
+                from .beats import STYLES
+                from .voice import list_voices
                 return self._json({
                     "settings": core.load_settings(), "initial": STATE["initial"], "ai": ai_enabled(),
                     "ai_key": masked_key(),
                     "job": JOB.snapshot() if JOB else None, "recent": recent_outputs(),
+                    "voices": list_voices(), "beats": [{"id": k, "label": v["label"], "desc": v["desc"]}
+                                                       for k, v in STYLES.items()],
+                    "templates": template_list(), "accounts": accounts_status(),
                 })
+            if url.path == "/api/ping":
+                return self._json({"ok": True})
+            if url.path == "/api/task":
+                t = TASKS.get(qs.get("id", [""])[0])
+                return self._json({"task": t.snapshot() if t else None})
+            if url.path == "/api/templates":
+                return self._json({"templates": template_list()})
+            if url.path == "/api/library":
+                from .beats import library
+                return self._json({"music": library()})
+            if url.path == "/api/accounts":
+                return self._json({"accounts": accounts_status()})
             if url.path == "/api/poll":
                 since = int(qs.get("since", ["0"])[0] or 0)
                 return self._json({"job": JOB.snapshot(since) if JOB else None})
@@ -417,11 +522,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     JOB.stop()
                 return self._json({"ok": True})
             if url.path == "/api/open":
+                if data.get("path") == "music":
+                    MUSIC_LIB.mkdir(parents=True, exist_ok=True)
+                    os.startfile(str(MUSIC_LIB))  # type: ignore[attr-defined]
+                    return self._json({"ok": True})
                 p = Path(data.get("path", ""))
-                if p.exists() and _inside(p, OUTPUT_DIR):
+                if p.exists() and _inside(p, OUTPUT_DIR, MUSIC_LIB, TEMPLATES):
                     os.startfile(str(p))  # type: ignore[attr-defined]
                     return self._json({"ok": True})
                 return self._json({"error": "Ukendt sti"}, 400)
+            if url.path == "/api/open-url":
+                link = str(data.get("url") or "")
+                host = urllib.parse.urlparse(link).hostname or ""
+                if link.startswith("https://") and any(host == d or host.endswith("." + d) for d in (
+                        "youtube.com", "youtu.be", "tiktok.com", "instagram.com", "facebook.com")):
+                    os.startfile(link)  # type: ignore[attr-defined]
+                    return self._json({"ok": True})
+                return self._json({"error": "Ukendt link"}, 400)
             if url.path == "/api/apikey":
                 key = re.sub(r"\s+", "", data.get("key") or "")
                 if not key.startswith("sk-ant-") or len(key) < 30:
@@ -441,6 +558,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if url.path == "/api/bye":
                 STATE["bye_at"] = time.time()
                 return self._json({"ok": True})
+            if url.path.startswith(("/api/tts", "/api/script", "/api/beat", "/api/music", "/api/clone",
+                                    "/api/templates", "/api/transcribe", "/api/edits", "/api/accounts",
+                                    "/api/tiktok", "/api/publish", "/api/task")):
+                return self._json(handle_feature(url.path, data))
             return self._send(404, b"not found", "text/plain")
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
@@ -476,6 +597,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
         JOB = Job(cmd, count)
         return self._json({"ok": True})
 
+    def _oauth_callback(self, qs: dict) -> None:
+        host = (self.headers.get("Host") or "").split(":")[0]
+        if host not in ("127.0.0.1", "localhost"):
+            return self._send(403, b"forbidden", "text/plain")
+        from .publish import PublishError, finish_login
+        state, code = qs.get("state", [""])[0], qs.get("code", [""])[0]
+        err = qs.get("error_description", qs.get("error", [""]))[0]
+        ok, msg = False, err or "Login blev afbrudt."
+        if code and state:
+            try:
+                platform = finish_login(state, code)
+                ok, msg = True, {"youtube": "YouTube", "tiktok": "TikTok"}.get(platform, platform) + " er forbundet!"
+            except PublishError as e:
+                msg = str(e)
+            except Exception as e:
+                _log(traceback.format_exc())
+                msg = f"Uventet fejl: {e}"
+        safe = msg.replace("&", "&amp;").replace("<", "&lt;")
+        page = (f"<!doctype html><meta charset='utf-8'><title>ReelMaker</title>"
+                f"<body style='font:16px system-ui;background:#0b0b12;color:#fff;display:grid;place-items:center;height:100vh;margin:0'>"
+                f"<div style='text-align:center'><div style='font-size:54px'>{'✅' if ok else '⚠️'}</div>"
+                f"<h2>{safe}</h2><p style='color:#aaa'>Du kan lukke denne fane og gå tilbage til ReelMaker.</p></div>")
+        return self._send(200, page.encode("utf-8"), "text/html; charset=utf-8")
+
     def _upload(self) -> None:
         name = urllib.parse.unquote(self.headers.get("X-Filename") or "video.mp4")
         name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", Path(name).name).strip(" .") or "video.mp4"
@@ -504,12 +649,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self._json({"path": str(dest)})
 
     def _serve_file(self, p: Path) -> None:
-        if not p.is_file() or not _inside(p, OUTPUT_DIR, UPLOADS, THUMBS):
+        if not p.is_file() or not _inside(p, OUTPUT_DIR, UPLOADS, THUMBS, TEMPLATES, *AUDIO_DIRS):
             return self._send(404, b"not found", "text/plain")
         size = p.stat().st_size
         ctype = {".mp4": "video/mp4", ".jpg": "image/jpeg", ".srt": "text/plain; charset=utf-8",
-                 ".txt": "text/plain; charset=utf-8", ".json": "application/json"}.get(p.suffix.lower(),
-                                                                                     "application/octet-stream")
+                 ".txt": "text/plain; charset=utf-8", ".json": "application/json", ".mp3": "audio/mpeg",
+                 ".wav": "audio/wav", ".m4a": "audio/mp4", ".flac": "audio/flac", ".ogg": "audio/ogg",
+                 ".aac": "audio/aac", ".opus": "audio/ogg"}.get(p.suffix.lower(), "application/octet-stream")
         start, end = 0, size - 1
         rng = self.headers.get("Range")
         m = re.match(r"bytes=(\d*)-(\d*)", rng or "")
@@ -545,6 +691,219 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     break
                 self.wfile.write(chunk)
                 left -= len(chunk)
+
+
+# --------------------------------------------------------------------------- new features
+
+def template_list() -> list[dict]:
+    from .clone import list_templates
+    out = []
+    for t in list_templates():
+        t = dict(t)
+        t["thumb_url"] = file_url(Path(t["thumb"])) if t.get("thumb") else ""
+        out.append(t)
+    return out
+
+
+def accounts_status() -> dict:
+    try:
+        from .publish import public_status
+        st = public_status()
+    except Exception:
+        st = {}
+    st["redirect"] = f"http://127.0.0.1:{STATE['port']}/callback/"
+    st["redirect_tiktok"] = "http://127.0.0.1:*/callback/"
+    return st
+
+
+def _video_list(data: dict) -> list[Path]:
+    vids = [Path(str(v).strip().strip('"')) for v in (data.get("videos") or []) if str(v or "").strip()]
+    return [v for v in vids if v.is_file()]
+
+
+def handle_feature(path: str, data: dict) -> dict:
+    """All the new buttons: voices, AI script, beats, music links, copying an edit, transcript, accounts, upload."""
+    if path == "/api/task/stop":
+        t = TASKS.get(data.get("id", ""))
+        if t and t.proc and t.proc.poll() is None:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(t.proc.pid)], capture_output=True,
+                           creationflags=CREATE_NO_WINDOW)
+        return {"ok": True}
+
+    # ---- voice
+    if path == "/api/tts/preview":
+        from .voice import preview
+        mp3 = preview(str(data.get("text") or ""), str(data.get("voice") or "da-DK-JeppeNeural"), data.get("rate"))
+        return {"url": file_url(mp3)}
+    if path == "/api/script":
+        vids = _video_list(data)
+        if not vids:
+            return {"error": "Vælg en video først (en fil fra din computer)."}
+        if not ai_enabled():
+            return {"error": "AI-manuskript kræver Claude AI (slå det til øverst)."}
+
+        def work(t: Task):
+            from .voice import ai_script
+            t.status = "Claude ser videoen og skriver…"
+            return {"script": ai_script(vids, str(data.get("language") or "da"), float(data.get("seconds") or 30),
+                                        str(data.get("prompt") or ""))}
+        return {"task": start_task("script", work).id}
+
+    # ---- music
+    if path == "/api/beat":
+        style = str(data.get("style") or "phonk")
+
+        def work(t: Task):
+            from .beats import generate, preview_mp3
+            t.status = "Laver dit beat…"
+            wav = generate(style, float(data.get("duration") or 75), seed=int(data["seed"]) if data.get("seed") else None)
+            meta = json.loads(wav.with_suffix(".json").read_text(encoding="utf-8"))
+            start = max(0.0, (meta.get("drops") or [8])[0] - 6)
+            mp3 = preview_mp3(wav, WORK_DIR / "ui-previews" / (wav.stem + ".mp3"), 20, start)
+            return {"path": str(wav), "name": f"{style.capitalize()} {meta['bpm']:.0f} BPM", "preview": file_url(mp3)}
+        return {"task": start_task("beat", work).id}
+    if path == "/api/music/link":
+        link = str(data.get("url") or "").strip()
+        if not re.match(r"^https?://", link, re.I):
+            return {"error": "Indsæt et link der starter med https://"}
+
+        def work(t: Task):
+            from .beats import download_audio
+            t.status = "Henter lyden…"
+            p = download_audio(link)
+            return {"path": str(p), "name": p.stem.rsplit("_", 1)[0].replace("_", " ")}
+        return {"task": start_task("music", work).id}
+    if path == "/api/music/preview":
+        from .beats import preview_mp3
+        src = Path(str(data.get("path") or ""))
+        if not src.is_file():
+            return {"error": "Kan ikke finde lydfilen"}
+        out = WORK_DIR / "ui-previews" / f"m_{_key(str(src.resolve()) + str(src.stat().st_mtime))}.mp3"
+        if not out.exists():
+            preview_mp3(src, out, 20, float(data.get("start") or 0))
+        return {"url": file_url(out)}
+
+    # ---- copy an edit
+    if path == "/api/clone":
+        src = str(data.get("src") or "").strip().strip('"')
+        if not src:
+            return {"error": "Vælg eller indsæt den edit, du vil kopiere."}
+        if not re.match(r"^https?://", src, re.I) and not Path(src).is_file():
+            return {"error": f"Kan ikke finde filen:\n{src}"}
+
+        def work(t: Task):
+            args = ["clone", src] + (["--name", str(data["name"])] if data.get("name") else [])
+            lines = run_cli(t, args, {"Downloading": "Henter edit'en…", "Studying": "Ser edit'en billede for billede…",
+                                      "Whisper": "Lytter efter tale…", "Listening": "Lytter efter tale…",
+                                      "Claude is studying": "Claude studerer klippene…"})
+            path = next((ln.split("=", 1)[1].strip() for ln in lines if ln.startswith("TEMPLATE=")), "")
+            if not path:
+                raise RuntimeError("Analysen gav ingen skabelon.")
+            from .clone import load
+            tpl = load(path)
+            return {"path": path, "name": tpl.get("name"), "summary": tpl.get("summary"),
+                    "shots": len(tpl.get("shots", [])), "duration": tpl.get("duration"),
+                    "bpm": (tpl.get("music") or {}).get("bpm"), "has_audio": bool(tpl.get("audio")),
+                    "speech": (tpl.get("speech") or {}).get("has_speech")}
+        return {"task": start_task("clone", work).id}
+    if path == "/api/templates/delete":
+        from .clone import delete
+        delete(str(data.get("path") or ""))
+        return {"templates": template_list()}
+
+    # ---- transcript editor
+    if path == "/api/transcribe":
+        v = Path(str(data.get("video") or "").strip().strip('"'))
+        if not v.is_file():
+            return {"error": "Transskription virker med en videofil fra din computer."}
+        out = WORK_DIR / "ui-transcripts" / f"{_key(str(v.resolve()) + str(v.stat().st_mtime) + str(data.get('language') or ''))}.json"
+
+        def work(t: Task):
+            if not out.exists():
+                args = ["transcribe", str(v), "--out", str(out)] + (["--language", data["language"]] if data.get("language") else [])
+                run_cli(t, args, {"Loading": "Indlæser talemodellen…", "Listening": "Lytter og skriver ord ned…"})
+            return json.loads(out.read_text(encoding="utf-8"))
+        return {"task": start_task("transcribe", work).id}
+    if path == "/api/edits/save":
+        v = str(data.get("video") or "")
+        cut = [[float(a), float(b)] for a, b in (data.get("cut") or []) if float(b) > float(a)]
+        fix = {str(k): str(val) for k, val in (data.get("fix") or {}).items() if str(val).strip()}
+        if not cut and not fix:
+            return {"path": ""}
+        out = WORK_DIR / "ui-edits" / f"{_key(v)}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps({"video": v, "cut": cut, "fix": fix}, ensure_ascii=False), encoding="utf-8")
+        return {"path": str(out)}
+
+    # ---- accounts
+    from . import publish as pub
+    if path == "/api/accounts/save":
+        plat = data.get("platform")
+        f = {k: str(v).strip() for k, v in (data.get("fields") or {}).items()
+             if k in ("client_id", "client_secret", "client_key") and str(v).strip()}
+        if plat not in ("youtube", "tiktok") or not f:
+            return {"error": "Udfyld felterne først."}
+        pub.update_account(plat, **f)
+        return {"accounts": accounts_status()}
+    if path == "/api/accounts/connect":
+        plat = data.get("platform")
+        try:
+            url = pub.start_login(plat, f"http://127.0.0.1:{STATE['port']}/callback/")
+        except pub.PublishError as e:
+            return {"error": str(e)}
+        os.startfile(url)  # type: ignore[attr-defined]   # the creator's normal browser, where they are logged in
+        return {"ok": True}
+    if path == "/api/accounts/meta":
+        try:
+            return {"accounts": {**pub.connect_meta(str(data.get("token") or ""), str(data.get("app_id") or ""),
+                                                    str(data.get("app_secret") or "")), **{
+                "redirect": f"http://127.0.0.1:{STATE['port']}/callback/", "redirect_tiktok": "http://127.0.0.1:*/callback/"}}}
+        except pub.PublishError as e:
+            return {"error": str(e)}
+    if path == "/api/accounts/page":
+        pub.choose_page(str(data.get("page_id") or ""))
+        return {"accounts": accounts_status()}
+    if path == "/api/accounts/remove":
+        plat = data.get("platform")
+        pub.remove_account("meta" if plat in ("facebook", "instagram") else plat)
+        return {"accounts": accounts_status()}
+    if path == "/api/accounts/open":
+        links = {"google": "https://console.cloud.google.com/apis/credentials",
+                 "youtube-api": "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+                 "tiktok": "https://developers.tiktok.com/apps/",
+                 "meta": "https://developers.facebook.com/apps/",
+                 "explorer": "https://developers.facebook.com/tools/explorer/"}
+        if data.get("which") in links:
+            os.startfile(links[data["which"]])  # type: ignore[attr-defined]
+        return {"ok": True}
+    if path == "/api/tiktok/creator":
+        try:
+            return {"creator": pub.tiktok_creator()}
+        except pub.PublishError as e:
+            return {"error": str(e)}
+
+    # ---- upload
+    if path == "/api/publish":
+        folder = Path(str(data.get("dir") or ""))
+        plats = [x for x in (data.get("platforms") or []) if x in pub.PLATFORMS]
+        if not (folder / "reel.mp4").exists() or not _inside(folder, OUTPUT_DIR):
+            return {"error": "Kan ikke finde reelen."}
+        if not plats:
+            return {"error": "Vælg mindst én platform."}
+
+        def work(t: Task):
+            def prog(p: str, pct: float, msg: str):
+                with t.lock:
+                    t.progress[p] = {"pct": round(pct, 1), "msg": msg}
+                    t.status = msg
+            res = pub.publish_folder(folder, plats, caption=data.get("caption"), title=data.get("title"),
+                                     privacy=str(data.get("privacy") or "public"),
+                                     tiktok_mode=str(data.get("tiktok_mode") or "inbox"),
+                                     tiktok_privacy=data.get("tiktok_privacy") or None,
+                                     allow_comments=bool(data.get("allow_comments", True)), progress=prog)
+            return res
+        return {"task": start_task("publish", work).id}
+    return {"error": "ukendt funktion"}
 
 
 class Server(http.server.ThreadingHTTPServer):
@@ -630,7 +989,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         while not STOP.is_set():
             time.sleep(1)
-            busy = JOB is not None and JOB.running
+            busy = (JOB is not None and JOB.running) or any(t.running for t in TASKS.values())
             now = time.time()
             if not busy and STATE["bye_at"] and now - STATE["bye_at"] > 4:
                 break                                   # page closed (and not just reloaded)

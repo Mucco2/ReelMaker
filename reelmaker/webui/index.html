@@ -330,10 +330,120 @@ textarea.ta:focus{border-color:rgba(255,46,126,.55);box-shadow:0 0 0 4px rgba(25
 .mbox .mact{display:flex;justify-content:flex-end;gap:8px}
 .dropov{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(7,7,13,.75);backdrop-filter:blur(6px)}
 .dropov.open{display:grid}
-.dropov div{border:2px dashed rgba(255,255,255,.4);border-radius:28px;padding:60px 90px;text-align:center;background:rgba(255,255,255,.03)}
+.dropov.open{display:flex;gap:26px;align-items:center;justify-content:center}
+.dropov .dz{border:2px dashed rgba(255,255,255,.35);border-radius:28px;padding:56px 60px;text-align:center;background:rgba(255,255,255,.03);width:380px;transition:.15s}
+.dropov .dz.hot{border-color:#ff2e7e;background:rgba(255,46,126,.1);transform:scale(1.03)}
 .dropov svg.i{width:46px;height:46px;margin-bottom:12px}
 .dropov h2{margin:0;font-size:24px}
 .dropov p{margin:6px 0 0;color:var(--muted)}
+
+/* ---------- new features ---------- */
+.new{font-size:10px;font-weight:800;letter-spacing:.06em;padding:2px 7px;border-radius:999px;background:var(--grad);margin-left:6px;vertical-align:2px}
+.step svg.i{width:15px;height:15px}
+.input .btn.inbtn{position:absolute;right:5px;height:34px}
+.input input.withbtn{padding-right:118px}
+.cdrop{border-radius:14px;border:1.5px dashed rgba(255,255,255,.16);background:rgba(0,0,0,.22);padding:14px 16px;display:flex;align-items:center;gap:14px;transition:.18s}
+.cdrop.hover{border-color:rgba(255,46,126,.7);background:rgba(255,46,126,.08)}
+.cdrop .ci{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(124,92,255,.3),rgba(255,46,126,.25));flex:none}
+.cdrop b{display:block;font-size:13.5px}.cdrop small{display:block;color:var(--muted);font-size:12px}
+.cdrop .btn{margin-left:auto}
+.cstatus{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted)}
+.cstatus:empty{display:none}
+.cstatus.bad{color:#ff8fa3}
+.tlist{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;margin-top:8px}
+.tlist:empty{display:none}
+.tcard{position:relative;flex:none;width:118px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);cursor:pointer;transition:.18s;overflow:hidden;text-align:left;padding:0}
+.tcard:hover{border-color:var(--line-2);transform:translateY(-1px)}
+.tcard .tim{height:120px;background:#16161f center/cover no-repeat}
+.tcard b{display:block;font-size:11.5px;padding:6px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard small{display:block;font-size:10.5px;color:var(--muted);padding:0 8px 7px}
+.tcard .tdel{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:7px;border:0;background:rgba(0,0,0,.6);color:#fff;display:none;place-items:center;cursor:pointer}
+.tcard:hover .tdel{display:grid}
+.tcard .tdel svg.i{width:12px;height:12px}
+.tlabel{font-size:11.5px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-top:14px}
+.tchosen{display:none;gap:14px;align-items:flex-start;padding:12px;border-radius:14px;background:linear-gradient(135deg,rgba(124,92,255,.12),rgba(255,46,126,.08));border:1px solid rgba(255,46,126,.3)}
+.tchosen .tim{width:64px;height:114px;border-radius:10px;background:#16161f center/cover no-repeat;flex:none}
+.tchosen .tx{flex:1;min-width:0}
+.tchosen b{font-size:14px}
+.tchosen p{margin:4px 0 10px;font-size:12.5px;color:#d0d0e2;line-height:1.45}
+.has-tpl .tchosen{display:flex}.has-tpl #cloneEmpty{display:none}
+.tg.mini{padding:8px 10px}
+#voiceCard{display:none}
+.mode-voice #voiceCard{display:block}
+.mode-voice .no-voice{display:none}
+.mode-montage .no-montage{display:none}
+.wc{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+input[type=range]{width:100%;accent-color:#ff2e7e;height:44px}
+.looks{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.look{border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.25);padding:4px 3px 5px;cursor:pointer;transition:.18s;text-align:center;font-size:10.5px;font-weight:600;color:var(--muted)}
+.look i{display:block;height:30px;border-radius:7px;margin-bottom:4px}
+.look:hover{border-color:var(--line-2);color:var(--text)}
+.look.on{border-color:transparent;background:linear-gradient(#111119,#111119) padding-box,var(--grad) border-box;border:1.5px solid transparent;color:#fff}
+.mtabs{display:flex;gap:6px;margin:10px 0}
+.mtabs button{flex:1;height:32px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--muted);font-weight:600;font-size:12px;cursor:pointer}
+.mtabs button.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,rgba(124,92,255,.85),rgba(255,46,126,.85))}
+.mpanel{display:none}.mpanel.on{display:block}
+.beats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.beat{border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);padding:10px 8px;cursor:pointer;text-align:left;transition:.18s}
+.beat:hover{border-color:var(--line-2);transform:translateY(-1px)}
+.beat b{display:block;font-size:13px}.beat small{display:block;font-size:10.5px;color:var(--muted);line-height:1.3;margin-top:2px}
+.beat.busy{opacity:.55;pointer-events:none}
+.lib{max-height:170px;overflow:auto;display:flex;flex-direction:column;gap:5px}
+.litem{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid var(--line);font-size:12.5px;cursor:pointer}
+.litem:hover{border-color:var(--line-2)}
+.litem span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.litem em{font-style:normal;font-size:10.5px;color:var(--faint)}
+.music .btn.play{width:32px;padding:0}
+.trrow{display:flex;align-items:center;gap:12px}
+.trbadge{font-size:12px;color:var(--ok);font-weight:600}
+.mbox.wide{width:min(660px,94vw);max-height:92vh;overflow:auto}
+.mbox.xl{width:min(880px,95vw);max-height:92vh;display:flex;flex-direction:column}
+.trtools{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.trtools span{margin-left:auto;font-size:12px;color:var(--muted)}
+.trbody{flex:1;min-height:280px;overflow:auto;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;line-height:2.05;user-select:none}
+.trbody p{margin:0 0 6px}
+.trbody .tts{font:11px Consolas,monospace;color:var(--faint);margin-right:8px;vertical-align:1px}
+.tw{padding:2px 3px;border-radius:5px;cursor:pointer;transition:background .1s}
+.tw:hover{background:rgba(255,255,255,.09)}
+.tw.filler{color:#ffd27a}
+.tw.fixed{color:#7ee8b5;border-bottom:1px dashed #7ee8b5}
+.tw.cut{color:#ff7a93;text-decoration:line-through;background:rgba(255,77,109,.12)}
+.tw input{font:inherit;color:#111;background:#fff;border:0;border-radius:4px;padding:0 4px;width:8em}
+.plist{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.pitem{position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:13px;border:1px solid var(--line);background:rgba(0,0,0,.22);cursor:pointer;overflow:hidden}
+.pitem input{width:18px;height:18px;accent-color:#ff2e7e;flex:none}
+.pic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:11px;color:#fff;flex:none}
+.pic.youtube{background:#ff0033}.pic.tiktok{background:#111;box-shadow:inset 2px 0 #25f4ee,inset -2px 0 #fe2c55}
+.pic.instagram{background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)}.pic.facebook{background:#1877f2}
+.pitem b{display:block;font-size:13px}.pitem small{display:block;font-size:11.5px;color:var(--muted)}
+.pitem.off{opacity:.6}
+.pitem .pb{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--grad);transition:width .3s}
+.pitem .pr{margin-left:auto;font-size:11.5px;font-weight:600;max-width:48%;text-align:right}
+.pitem .pr.ok{color:var(--ok)}.pitem .pr.bad{color:#ff8fa3}
+.pitem .pr a,.pitem small a{color:#7dd3fc}
+.popts{display:none;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);margin-bottom:10px}
+.popts.on{display:block}
+.popts h4{margin:0 0 8px;font-size:12.5px}
+.small{font-size:11.5px;color:var(--faint);margin-top:8px;line-height:1.45}
+.acctabs{display:flex;gap:6px;margin:6px 0 14px}
+.acctabs button{flex:1;height:38px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--muted);font-weight:700;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.acctabs button.on{color:#fff;border-color:rgba(255,46,126,.55);background:rgba(255,46,126,.12)}
+.acctabs .d{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.acctabs .d.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.accpane{display:none}.accpane.on{display:block}
+.accst{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;margin-bottom:12px;font-size:13px;font-weight:600;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.accst.ok{background:rgba(46,229,157,.08);border-color:rgba(46,229,157,.3);color:#d7ffe9}
+.accst .btn{margin-left:auto}
+.codebox{display:flex;align-items:center;gap:8px;font:12px Consolas,monospace;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 8px;margin-top:6px}
+.codebox span{flex:1;user-select:all}
+.aisteps code{font:11px Consolas,monospace;color:#c9c9e0}
+.fields2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.mbox input.plain{width:100%;height:40px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.3);padding:0 12px;outline:none}
+.mbox input.plain:focus{border-color:rgba(255,46,126,.55)}
+.mbox textarea.ta{width:100%}
+.ractions{grid-template-columns:repeat(6,1fr)}
+.ractions #publishBtn,.ractions #copyPost{grid-column:span 3}
+.ractions #openFolder,.ractions #openVideo,.ractions #newReel{grid-column:span 2}
 
 @media (max-width:1180px){
   .layout{grid-template-columns:minmax(460px,1fr) 400px}
@@ -352,6 +462,7 @@ textarea.ta:focus{border-color:rgba(255,46,126,.55);box-shadow:0 0 0 4px rgba(25
   <div class="platforms"><span>TikTok</span><span>Instagram Reels</span><span>YouTube Shorts</span><span>Facebook</span></div>
   <div class="hspace"></div>
   <button class="chip" id="aiChip" title="Lad Claude vælge de bedste øjeblikke og skrive hook og hashtags"><span class="dot"></span><span id="aiText">Slå Claude AI til</span></button>
+  <button class="btn" id="openAcc"><i data-ic="share"></i>Konti<span id="accCount" class="badge done" style="padding:1px 7px;display:none"></span></button>
   <button class="btn" id="openRecent"><i data-ic="clock"></i>Seneste reels</button>
 </header>
 
@@ -366,7 +477,8 @@ textarea.ta:focus{border-color:rgba(255,46,126,.55);box-shadow:0 0 0 4px rgba(25
         <div class="label">Opslagstekst <em>titel, beskrivelse og hashtags</em></div>
         <div class="post" id="rPost"></div>
         <div class="ractions">
-          <button class="btn primary" id="copyPost"><i data-ic="copy"></i>Kopiér opslagstekst</button>
+          <button class="btn primary" id="publishBtn"><i data-ic="share"></i>Upload direkte</button>
+          <button class="btn" id="copyPost"><i data-ic="copy"></i>Kopiér opslagstekst</button>
           <button class="btn" id="openFolder"><i data-ic="folder"></i>Åbn mappe</button>
           <button class="btn" id="openVideo"><i data-ic="external"></i>Fuld størrelse</button>
           <button class="btn" id="newReel"><i data-ic="refresh"></i>Lav en ny</button>
@@ -401,11 +513,37 @@ textarea.ta:focus{border-color:rgba(255,46,126,.55);box-shadow:0 0 0 4px rgba(25
         <div class="input"><i data-ic="link"></i><input id="link" placeholder="https://www.youtube.com/…  ·  TikTok  ·  Instagram" spellcheck="false"></div>
       </div>
 
+      <div class="card" id="cloneCard">
+        <div class="card-h"><div class="step">2</div><div><h2>Kopiér en edit <span class="new">NY</span></h2><p>Smid en edit ind, du kan lide – så klipper vi din video præcis på samme måde</p></div></div>
+        <div id="cloneEmpty">
+          <div class="cdrop" id="cloneDrop">
+            <div class="ci"><i data-ic="wand"></i></div>
+            <div><b>Træk en edit hertil</b><small>Klip, beat, slowmotion, zoom, flash og farver bliver kopieret</small></div>
+            <button class="btn sm" id="clonePick"><i data-ic="folder"></i>Vælg fil</button>
+          </div>
+          <div class="input" style="margin-top:10px"><i data-ic="link"></i><input id="cloneLink" class="withbtn" placeholder="…eller indsæt et link til en TikTok / Reel / Short" spellcheck="false"><button class="btn sm primary inbtn" id="cloneGo"><i data-ic="sparkles"></i>Analysér</button></div>
+          <div class="cstatus" id="cloneStatus"></div>
+          <div class="tlabel" id="tplLabel" style="display:none">Mine skabeloner</div>
+          <div class="tlist" id="tplList"></div>
+        </div>
+        <div class="tchosen" id="tplChosen">
+          <div class="tim" id="tplThumb"></div>
+          <div class="tx">
+            <b id="tplName"></b>
+            <p id="tplSummary"></p>
+            <div class="wc">
+              <label class="tg mini"><input type="checkbox" data-opt="template_audio"><span class="sw-t"></span><span><b>Brug samme lyd</b><small>Hvert klip rammer som i originalen</small></span></label>
+              <button class="btn sm ghost" id="tplRemove"><i data-ic="x"></i>Fjern</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
-        <div class="card-h"><div class="step">2</div><div><h2>Indhold</h2><p>Hvad skal videoen sige, og hvor lang skal den være</p></div></div>
+        <div class="card-h"><div class="step">3</div><div><h2>Indhold</h2><p>Hvad skal videoen sige, og hvor lang skal den være</p></div></div>
         <div class="field">
           <div class="label">Klippestil <em id="modeHint">vælger selv ud fra om der bliver talt</em></div>
-          <div class="seg" data-seg="mode"><button data-val="auto">Automatisk</button><button data-val="speech">Tale</button><button data-val="montage">Montage til musik</button></div>
+          <div class="seg" data-seg="mode"><button data-val="auto">Automatisk</button><button data-val="speech">Tale</button><button data-val="montage">Montage</button><button data-val="voiceover">Voiceover</button></div>
         </div>
         <div class="field">
           <div class="label">Hook-tekst <em>valgfri · vises stort i starten</em></div>
@@ -417,9 +555,9 @@ textarea.ta:focus{border-color:rgba(255,46,126,.55);box-shadow:0 0 0 4px rgba(25
             placeholder="Fx: Start med video 3. Sæt video 2 lige efter bilen drifter i video 1. Slowmotion når han hopper."></textarea>
           <div class="tahint" id="promptHint">Kræver Claude AI. Videoerne har numre i den rækkefølge, du tilføjer dem.</div>
         </div>
-        <div class="field">
-          <div class="label">Reference-reel <em>valgfri · kopierer længde og tempo</em></div>
-          <div class="input"><i data-ic="eye"></i><input id="reference" data-opt="reference" placeholder="Link til en reel, hvis stil du kan lide" spellcheck="false"></div>
+        <div class="field no-voice no-montage" id="trField">
+          <div class="label">Transskription <em>klip ord ud eller ret stavefejl i underteksterne</em></div>
+          <div class="trrow"><button class="btn" id="openTr"><i data-ic="type"></i>Redigér ord for ord</button><span class="trbadge" id="trBadge"></span></div>
         </div>
         <div class="row field">
           <div><div class="label">Maks længde</div>
@@ -438,14 +576,53 @@ textarea.ta:focus{border-color:rgba(255,46,126,.55);box-shadow:0 0 0 4px rgba(25
         </div>
       </div>
 
+      <div class="card" id="voiceCard">
+        <div class="card-h"><div class="step"><i data-ic="mic"></i></div><div><h2>Stemme · tekst til tale <span class="new">NY</span></h2><p>Skriv hvad stemmen skal sige – underteksterne følger stemmen ord for ord</p></div></div>
+        <div class="field">
+          <div class="label">Manuskript <em id="scriptCount">tomt = Claude skriver selv ud fra videoen</em></div>
+          <textarea class="ta" id="script" data-opt="script" maxlength="3000" spellcheck="false" style="min-height:110px"
+            placeholder="Fx: Vidste du, at de fleste sover for lidt? Her er tre tricks, der virker i aften…"></textarea>
+          <div class="wc"><button class="btn sm" id="aiScript"><i data-ic="sparkles"></i>Lad AI skrive manuskriptet</button><span class="tahint" id="aiScriptHint"></span></div>
+        </div>
+        <div class="row field">
+          <div><div class="label">Stemme</div><select id="voice" data-opt="voice"></select></div>
+          <div><div class="label">Tempo <em id="rateVal">+5%</em></div><input type="range" id="rate" min="-20" max="30" step="5"></div>
+        </div>
+        <button class="btn" id="listen"><i data-ic="play"></i>Lyt til stemmen</button>
+        <audio id="ttsAudio"></audio>
+      </div>
+
       <div class="card">
-        <div class="card-h"><div class="step">3</div><div><h2>Udseende</h2><p>Undertekster, farver og effekter</p></div></div>
+        <div class="card-h"><div class="step">4</div><div><h2>Udseende</h2><p>Undertekster, farver og effekter</p></div></div>
         <div class="field">
           <div class="label">Undertekst-stil</div>
           <div class="styles" id="styles">
             <button class="scard" data-style="bold"><span class="tick"><i data-ic="check"></i></span><div class="demo"><div class="cap" data-demo="bold"></div></div><b>Fed</b><small>Klassisk TikTok-look</small></button>
             <button class="scard" data-style="box"><span class="tick"><i data-ic="check"></i></span><div class="demo"><div class="cap" data-demo="box"></div></div><b>Boks</b><small>Farvet boks bag ordet</small></button>
             <button class="scard" data-style="clean"><span class="tick"><i data-ic="check"></i></span><div class="demo"><div class="cap" data-demo="clean"></div></div><b>Ren</b><small>Enkel og elegant</small></button>
+            <button class="scard" data-style="neon"><span class="tick"><i data-ic="check"></i></span><div class="demo"><div class="cap" data-demo="neon"></div></div><b>Neon</b><small>Glødende farvet tekst</small></button>
+            <button class="scard" data-style="pop"><span class="tick"><i data-ic="check"></i></span><div class="demo"><div class="cap" data-demo="pop"></div></div><b>Pop</b><small>Ét kæmpe ord ad gangen</small></button>
+            <button class="scard" data-style="minimal"><span class="tick"><i data-ic="check"></i></span><div class="demo"><div class="cap" data-demo="minimal"></div></div><b>Minimal</b><small>Lille og diskret</small></button>
+          </div>
+        </div>
+        <div class="row field">
+          <div><div class="label">Placering af undertekster</div>
+            <div class="seg" data-seg="caption_pos"><button data-val="high">Top</button><button data-val="mid">Midt</button><button data-val="low">Bund</button></div></div>
+          <div><div class="label">Effekter <em>til montage</em></div>
+            <div class="seg" data-seg="fx"><button data-val="insane">Vilde</button><button data-val="classic">Rolige</button></div></div>
+        </div>
+        <div class="field">
+          <div class="label">Farve-look</div>
+          <div class="looks" id="looks">
+            <button class="look" data-look="auto"><i style="background:linear-gradient(135deg,#ffb347,#ff5f6d 50%,#4a6cf7)"></i>Auto</button>
+            <button class="look" data-look="cinematic"><i style="background:linear-gradient(135deg,#f2a65a,#2a6f8a 55%,#0c1f2c)"></i>Filmisk</button>
+            <button class="look" data-look="vivid"><i style="background:linear-gradient(135deg,#ff2e7e,#ffe135 50%,#00d4ff)"></i>Stærk</button>
+            <button class="look" data-look="warm"><i style="background:linear-gradient(135deg,#ffcf8b,#e8743b 55%,#7a3b1d)"></i>Varm</button>
+            <button class="look" data-look="cold"><i style="background:linear-gradient(135deg,#bfe3ff,#4a90d9 55%,#16324f)"></i>Kold</button>
+            <button class="look" data-look="moody"><i style="background:linear-gradient(135deg,#59606b,#2b3440 55%,#0e1218)"></i>Mørk</button>
+            <button class="look" data-look="bw"><i style="background:linear-gradient(135deg,#eee,#777 55%,#111)"></i>S/H</button>
+            <button class="look" data-look="vintage"><i style="background:linear-gradient(135deg,#efd9a7,#b48a5a 55%,#5c4630)"></i>Vintage</button>
+            <button class="look" data-look="natural"><i style="background:linear-gradient(135deg,#a8d8a0,#6b9bd1 55%,#4d5d4a)"></i>Naturlig</button>
           </div>
         </div>
         <div class="field">
@@ -462,25 +639,34 @@ textarea.ta:focus{border-color:rgba(255,46,126,.55);box-shadow:0 0 0 4px rgba(25
             <label class="sw custom" title="Vælg din egen farve"><input type="color" id="customColor" value="#3AB4FF"></label>
           </div>
         </div>
-        <div class="field">
-          <div class="label">Effekter <em>til montage med musik</em></div>
-          <div class="seg" data-seg="fx"><button data-val="insane">Vilde</button><button data-val="classic">Rolige</button></div>
-        </div>
         <div class="toggles">
           <label class="tg"><input type="checkbox" data-opt="captions"><span class="sw-t"></span><span><b>Undertekster</b><small>Animerede ord-for-ord tekster</small></span></label>
           <label class="tg"><input type="checkbox" data-opt="fillers"><span class="sw-t"></span><span><b>Fjern "øh" og pauser</b><small>Klipper fyldord og stilhed væk</small></span></label>
           <label class="tg"><input type="checkbox" data-opt="zoom"><span class="sw-t"></span><span><b>Zoom på klip</b><small>Skjuler klippene med små zoom</small></span></label>
           <label class="tg"><input type="checkbox" data-opt="progress"><span class="sw-t"></span><span><b>Fremdriftsbjælke</b><small>Viser hvor langt videoen er</small></span></label>
-          <label class="tg"><input type="checkbox" data-opt="enhance"><span class="sw-t"></span><span><b>Farveforbedring</b><small>Lidt mere kontrast og skarphed</small></span></label>
+          <label class="tg"><input type="checkbox" data-opt="enhance"><span class="sw-t"></span><span><b>Skarphed</b><small>Gør billedet skarpere</small></span></label>
+          <label class="tg"><input type="checkbox" data-opt="sfx"><span class="sw-t"></span><span><b>Lydeffekter</b><small>Whoosh og pop på zoom og tekst</small></span></label>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-h"><div class="step">4</div><div><h2>Lyd og afslutning</h2><p>Baggrundsmusik og teksten til sidst</p></div></div>
+        <div class="card-h"><div class="step">5</div><div><h2>Musik og afslutning</h2><p>Din egen sang, et beat vi laver til dig, eller lyden fra et link</p></div></div>
         <div class="field">
-          <div class="label">Baggrundsmusik <em id="musicHint">valgfri · skrues automatisk ned når der tales</em></div>
+          <div class="label">Musik <em id="musicHint">valgfri · skrues automatisk ned når der tales</em></div>
           <div class="music" id="musicBox"><div class="mi"><i data-ic="music"></i></div><div class="mn" id="musicName">Ingen musik valgt</div>
-            <button class="btn sm" id="pickMusic">Vælg musik</button><button class="btn sm ghost" id="clearMusic" title="Fjern"><i data-ic="x"></i></button></div>
+            <button class="btn sm play" id="playMusic" title="Lyt"><i data-ic="play"></i></button>
+            <button class="btn sm ghost" id="clearMusic" title="Fjern"><i data-ic="x"></i></button></div>
+          <audio id="musicAudio"></audio>
+          <div class="mtabs" id="mtabs"><button data-mt="beat" class="on">Lav et beat</button><button data-mt="file">Min fil</button><button data-mt="link">Fra link</button><button data-mt="lib">Bibliotek</button></div>
+          <div class="mpanel on" data-mp="beat"><div class="beats" id="beats"></div><div class="small">Laves på din computer på få sekunder, helt uden ophavsret. Hvert beat har et drop, som klippene bygges op omkring. Tryk igen for et nyt.</div></div>
+          <div class="mpanel" data-mp="file"><button class="btn" id="pickMusic"><i data-ic="folder"></i>Vælg en musikfil (MP3, WAV, M4A …)</button></div>
+          <div class="mpanel" data-mp="link"><div class="input"><i data-ic="link"></i><input id="musicLink" class="withbtn" placeholder="YouTube, TikTok-lyd, SoundCloud …" spellcheck="false"><button class="btn sm primary inbtn" id="musicLinkGo"><i data-ic="download"></i>Hent lyd</button></div>
+            <div class="small">Brug kun musik, du har ret til at bruge.</div></div>
+          <div class="mpanel" data-mp="lib"><div class="lib" id="lib"></div><div class="wc"><button class="btn sm" id="openLib"><i data-ic="folder"></i>Åbn musikmappen</button><span class="small" style="margin:0">Læg dine egne sange i mappen <b>music</b>.</span></div></div>
+        </div>
+        <div class="field no-montage">
+          <div class="label">Musikstyrke under tale <em id="volVal">12%</em></div>
+          <input type="range" id="musicVol" min="0" max="40" step="2">
         </div>
         <div class="row field" style="align-items:end">
           <div><div class="label">Tekst til sidst <em>call-to-action</em></div>
@@ -580,7 +766,90 @@ textarea.ta:focus{border-color:rgba(255,46,126,.55);box-shadow:0 0 0 4px rgba(25
     <button class="btn primary" id="aiSave"><i data-ic="check"></i>Gem og test</button>
   </div>
 </div></div>
-<div class="dropov" id="dropov"><div><i data-ic="upload"></i><h2>Slip videoen her</h2><p>Så gør vi den klar til at blive en reel</p></div></div>
+<div class="modal" id="pubModal"><div class="mbox wide">
+  <div class="mic ai"><i data-ic="share"></i></div>
+  <h3>Upload din reel</h3>
+  <p class="msub">Lægges direkte op på dine konti med tekst og hashtags.</p>
+  <div class="label">Tekst og hashtags <em>kan rettes</em></div>
+  <textarea class="ta" id="pubCaption" style="min-height:96px"></textarea>
+  <div class="label" style="margin-top:10px">Titel <em>YouTube</em></div>
+  <input class="plain" id="pubTitle" maxlength="100">
+  <div class="plist" id="plist"></div>
+  <div class="popts" id="optYT"><h4>YouTube</h4><div class="seg" id="ytPriv"><button data-val="public" class="on">Offentlig</button><button data-val="unlisted">Ikke listet</button><button data-val="private">Privat</button></div></div>
+  <div class="popts" id="optTT"><h4>TikTok <span id="ttNick" style="font-weight:500;color:var(--muted)"></span></h4>
+    <div class="seg" id="ttMode"><button data-val="inbox" class="on">Send til TikTok-indbakke</button><button data-val="direct">Udgiv direkte</button></div>
+    <div class="small" id="ttModeHint">Videoen lander i din TikTok-indbakke. Åbn TikTok-appen, indsæt teksten og tryk Post. Virker med alle apps.</div>
+    <div id="ttDirect" style="display:none;margin-top:10px">
+      <div class="row"><div><div class="label">Hvem må se den?</div><select id="ttPriv"><option value="">Vælg…</option></select></div>
+        <label class="tg mini"><input type="checkbox" id="ttComments" checked><span class="sw-t"></span><span><b>Tillad kommentarer</b></span></label></div>
+      <div class="small">Ved at poste accepterer du TikToks Music Usage Confirmation. Apps, som TikTok ikke har godkendt endnu, kan kun poste privat.</div>
+    </div>
+  </div>
+  <div class="popts" id="optFB"><div class="small" style="margin:0">Facebook Reels må højst vare 90 sekunder.</div></div>
+  <div class="mact" style="margin-top:14px">
+    <button class="btn ghost" id="pubAcc" style="margin-right:auto"><i data-ic="share"></i>Konti</button>
+    <button class="btn" id="pubClose">Luk</button>
+    <button class="btn primary" id="pubGo"><i data-ic="upload"></i>Upload nu</button>
+  </div>
+</div></div>
+
+<div class="modal" id="accModal"><div class="mbox wide">
+  <div class="mic ai"><i data-ic="share"></i></div>
+  <h3>Dine konti</h3>
+  <p class="msub">Forbind én gang – så kan du uploade direkte fra ReelMaker. Platformene kræver, at du laver din egen gratis udvikler-app. Det tager 5-10 minutter første gang.</p>
+  <div class="acctabs" id="acctabs"><button data-acc="youtube" class="on"><span class="d"></span>YouTube</button><button data-acc="tiktok"><span class="d"></span>TikTok</button><button data-acc="meta"><span class="d"></span>Instagram + Facebook</button></div>
+  <div class="accpane on" data-acc="youtube">
+    <div class="accst" id="st-youtube"></div>
+    <ol class="aisteps">
+      <li><span><b>Slå YouTube Data API v3 til</b> i Google Cloud (lav et projekt, hvis du ikke har et).</span><button class="btn sm" data-open="youtube-api"><i data-ic="external"></i>Åbn</button></li>
+      <li><span><b>OAuth consent screen:</b> vælg <i>External</i> og tilføj dig selv som test-bruger.</span></li>
+      <li><span><b>Credentials → Create credentials → OAuth client ID → Desktop app.</b></span><button class="btn sm" data-open="google"><i data-ic="external"></i>Åbn</button></li>
+      <li><span><b>Kopiér Client ID og Client secret</b> herunder og tryk Gem og log ind.</span></li>
+    </ol>
+    <div class="fields2"><input class="plain" id="ytId" placeholder="Client ID (…apps.googleusercontent.com)" spellcheck="false"><input class="plain" id="ytSecret" type="password" placeholder="Client secret" spellcheck="false"></div>
+    <div class="small">Tip: Mens appen står som "Testing", skal du logge ind igen hver 7. dag. Tryk "Publish app" på consent-siden for at undgå det.</div>
+    <div class="mact" style="margin-top:12px"><button class="btn primary" id="ytGo"><i data-ic="key"></i>Gem og log ind</button></div>
+  </div>
+  <div class="accpane" data-acc="tiktok">
+    <div class="accst" id="st-tiktok"></div>
+    <ol class="aisteps">
+      <li><span><b>Opret en app</b> på TikTok for Developers og vælg platformen <i>Desktop</i>.</span><button class="btn sm" data-open="tiktok"><i data-ic="external"></i>Åbn</button></li>
+      <li><span><b>Tilføj Login Kit og Content Posting API</b> (slå Direct Post til).</span></li>
+      <li><span><b>Redirect URI</b> under Login Kit. Indsæt præcis:<div class="codebox"><span id="ttRedirect">http://127.0.0.1:*/callback/</span><button class="btn sm" id="ttCopy"><i data-ic="copy"></i></button></div></span></li>
+      <li><span><b>Kopiér Client key og Client secret</b> herunder. Brug <i>Sandbox</i> og tilføj din egen konto, indtil TikTok har godkendt appen.</span></li>
+    </ol>
+    <div class="fields2"><input class="plain" id="ttKey" placeholder="Client key" spellcheck="false"><input class="plain" id="ttSecret" type="password" placeholder="Client secret" spellcheck="false"></div>
+    <div class="mact" style="margin-top:12px"><button class="btn primary" id="ttGo"><i data-ic="key"></i>Gem og log ind</button></div>
+  </div>
+  <div class="accpane" data-acc="meta">
+    <div class="accst" id="st-meta"></div>
+    <ol class="aisteps">
+      <li><span>Din <b>Instagram skal være en professionel konto</b> (Creator eller Business) koblet til en Facebook-side.</span></li>
+      <li><span><b>Opret en app</b> på Meta for Developers (type <i>Business</i>).</span><button class="btn sm" data-open="meta"><i data-ic="external"></i>Åbn</button></li>
+      <li><span><b>Graph API Explorer:</b> vælg din app, tilføj <code>pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish</code> og tryk <i>Generate Access Token</i>.</span><button class="btn sm" data-open="explorer"><i data-ic="external"></i>Åbn</button></li>
+      <li><span><b>Indsæt tokenet</b> herunder. Med App ID og App secret (appens Settings → Basic) udløber forbindelsen ikke.</span></li>
+    </ol>
+    <textarea class="ta" id="metaToken" placeholder="Access token (EAA…)" spellcheck="false" style="min-height:60px"></textarea>
+    <div class="fields2"><input class="plain" id="metaApp" placeholder="App ID (anbefalet)" spellcheck="false"><input class="plain" id="metaSecret" type="password" placeholder="App secret (anbefalet)" spellcheck="false"></div>
+    <div id="pagePick" style="display:none"><div class="label">Facebook-side der uploades til</div><select id="pageSel"></select></div>
+    <div class="mact" style="margin-top:12px"><button class="btn primary" id="metaGo"><i data-ic="key"></i>Forbind</button></div>
+  </div>
+  <div class="aistatus" id="accStatus"></div>
+  <div class="mact" style="margin-top:6px"><button class="btn" id="accClose">Luk</button></div>
+</div></div>
+
+<div class="modal" id="trModal"><div class="mbox xl">
+  <h3>Redigér transskription</h3>
+  <p class="msub">Klik på et ord for at klippe det ud af videoen. Shift+klik klipper alt fra forrige klik. Dobbeltklik for at rette stavningen i underteksterne.</p>
+  <div class="trtools"><button class="btn sm" id="trFillers"><i data-ic="scissors"></i>Klip alle "øh" ud</button><button class="btn sm ghost" id="trReset"><i data-ic="refresh"></i>Nulstil</button><span id="trStats"></span></div>
+  <div class="trbody" id="trBody"></div>
+  <div class="mact" style="margin-top:14px"><button class="btn" id="trClose">Annullér</button><button class="btn primary" id="trSave"><i data-ic="check"></i>Gem ændringer</button></div>
+</div></div>
+
+<div class="dropov" id="dropov">
+  <div class="dz" data-dz="video"><i data-ic="upload"></i><h2>Din video</h2><p>Slip her for at lave den om til en reel</p></div>
+  <div class="dz" data-dz="clone"><i data-ic="wand"></i><h2>Kopiér en edit</h2><p>Slip en edit her, så klipper vi din video på samme måde</p></div>
+</div>
 
 <script>
 "use strict";
@@ -615,6 +884,9 @@ const ICONS = {
   terminal:'<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
   alert:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
   key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="M11.5 11.5L21 2"/><path d="M15.5 7.5l3 3"/><path d="M18.5 4.5l2 2"/>',
+  play:'<polygon points="6 4 20 12 6 20 6 4"/>', pause:'<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>',
+  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${ICONS[n] || ""}</svg>`;
 const paintIcons = (root = document) => $$("i[data-ic]", root).forEach(el => { el.outerHTML = ic(el.dataset.ic); });
@@ -636,17 +908,33 @@ const MODE_HINT = {
   auto: "vælger selv ud fra om der bliver talt",
   speech: "klipper pauser og \"øh\" væk og laver undertekster",
   montage: "biler, sport, rejser: de bedste øjeblikke klippet i takt med musikken",
+  voiceover: "dine klip + en stemme der fortæller (tekst til tale), undertekster følger stemmen",
 };
 const DEF = { mode:"auto", fx:"insane", hook:"", reference:"", max_len:"60", count:1, style:"bold", accent:"", pacing:"normal", language:"",
-              music:"", cta:"", no_cta:false, captions:true, zoom:true, progress:true, fillers:true, enhance:true };
+              music:"", cta:"", no_cta:false, captions:true, zoom:true, progress:true, fillers:true, enhance:true,
+              template:"", template_audio:true, script:"", voice:"da-DK-JeppeNeural", voice_rate:"+5%",
+              look:"auto", caption_pos:"low", sfx:true, music_volume:"0.12", edits:"" };
 const S = { opts: { ...DEF }, video: "", videos: [], isUrl: false, mode: "preview", seq: 0, timer: null, results: [], active: 0,
-            uploading: false, tt: false, recent: [], lastJob: null };
+            uploading: false, tt: false, recent: [], lastJob: null, templates: [], voices: [], beats: [], acc: {},
+            tr: null, musicNames: {} };
 
 const STYLE = {
   bold:  { font:"'Montserrat','Arial Black',sans-serif", weight:900, size:92, upper:true,  stroke:11, box:false, accent:"#FFE135" },
   box:   { font:"'Montserrat','Arial Black',sans-serif", weight:900, size:88, upper:true,  stroke:9,  box:true,  accent:"#22C55E" },
   clean: { font:"'Poppins','Segoe UI',sans-serif",       weight:700, size:74, upper:false, stroke:0,  box:false, accent:"#7DD3FC" },
+  neon:  { font:"'Montserrat','Arial Black',sans-serif", weight:900, size:90, upper:true,  stroke:0,  box:false, accent:"#FF2E7E", kind:"neon" },
+  pop:   { font:"'Montserrat','Arial Black',sans-serif", weight:900, size:132, upper:true, stroke:14, box:false, accent:"#FFE135", kind:"pop" },
+  minimal:{ font:"'Poppins','Segoe UI',sans-serif",      weight:700, size:60, upper:false, stroke:0,  box:false, accent:"#FFFFFF", kind:"minimal" },
 };
+const CAP_Y = { high: 640, mid: 960, low: 1150 };
+const LOOK_CSS = { auto: "contrast(1.05) saturate(1.12)", natural: "none", cinematic: "contrast(1.1) saturate(1.05) sepia(.1) hue-rotate(-8deg)",
+  vivid: "saturate(1.45) contrast(1.08)", warm: "sepia(.28) saturate(1.15)", cold: "hue-rotate(14deg) saturate(.9) brightness(1.03)",
+  bw: "grayscale(1) contrast(1.18)", vintage: "sepia(.45) contrast(.9) saturate(.8)", moody: "brightness(.88) contrast(1.15) saturate(.7)" };
+const FILLERS = new Set(["um","umm","uh","uhh","uhm","hmm","hm","mm","mhm","ah","eh","ehm","øh","øhm","øhh","øhhh","æh","æhm","æhh","öh","öhm","äh","ähm","er","erm"]);
+const isFiller = (w, lang) => { const c = clean(w); return FILLERS.has(c) && (lang === "en" || (c !== "er" && c !== "erm")); };   // "er" is a real word in Danish
+const PLAT = { youtube: "YouTube Shorts", tiktok: "TikTok", instagram: "Instagram Reels", facebook: "Facebook Reels" };
+const PLAT_SHORT = { youtube: "YT", tiktok: "TT", instagram: "IG", facebook: "f" };
+const LANG_GROUP = { da: "Dansk", en: "Engelsk", sv: "Svensk", no: "Norsk", de: "Tysk", es: "Spansk" };
 const CTA_AUTO = { "":"FØLG FOR MERE", da:"FØLG FOR MERE", en:"FOLLOW FOR MORE", sv:"FÖLJ FÖR MER", no:"FØLG FOR MER", de:"FOLGE FÜR MEHR", es:"SÍGUEME PARA MÁS" };
 const SAMPLE = {
   "": ["Sådan ser", "dine undertekster", "ud i din reel"], da: ["Sådan ser", "dine undertekster", "ud i din reel"],
@@ -656,11 +944,14 @@ const SAMPLE = {
 };
 const STEPS = [
   { a:"Fetcher", t:"Henter videoen", i:"download" }, { a:"Reference", t:"Studerer reference-reel", i:"eye" },
-  { a:"Transcriber", t:"Lytter og skriver ord ned", i:"mic" }, { a:"Director", t:"Vælger de bedste øjeblikke", i:"sparkles" },
+  { a:"Transcriber", t:"Lytter og skriver ord ned", i:"mic" }, { a:"Voice", t:"Indtaler stemmen", i:"mic" },
+  { a:"Director", t:"Vælger de bedste øjeblikke", i:"sparkles" },
   { a:"Cutter", t:"Klipper og gør den lodret", i:"scissors" }, { a:"Animator", t:"Laver animationer", i:"wand" },
   { a:"Finisher", t:"Lyd og eksport", i:"checkc" },
 ];
-const accentOf = () => S.opts.accent || STYLE[S.opts.style].accent;
+const accentOf = () => S.opts.accent || (STYLE[S.opts.style] || STYLE.bold).accent;
+const esc = t => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------------------------------------------------------------- settings ui */
 let saveTimer = null;
@@ -683,13 +974,34 @@ function applyOpts() {
   $("#musicHint").textContent = o.mode === "montage"
     ? "anbefalet · klippene lægges præcist i takt med musikken"
     : "valgfri · skrues ned når der tales · uden tale klippes der i takt";
+  document.body.classList.toggle("mode-voice", o.mode === "voiceover");
+  document.body.classList.toggle("mode-montage", o.mode === "montage");
+  $$(".look").forEach(b => b.classList.toggle("on", b.dataset.look === (o.look || "auto")));
+  $("#sbg").style.filter = S.video && !S.isUrl ? (LOOK_CSS[o.look] || "none") : "";
+  $(".pv-caps").style.top = (CAP_Y[o.caption_pos] || 1150) + "px";
+  const rate = parseInt(String(o.voice_rate || "+0").replace("%", ""), 10) || 0;
+  $("#rate").value = rate; $("#rateVal").textContent = (rate >= 0 ? "+" : "") + rate + "%";
+  const vol = Math.round((parseFloat(o.music_volume) || 0.12) * 100);
+  $("#musicVol").value = vol; $("#volVal").textContent = vol + "%";
+  const words = (o.script || "").trim().split(/\s+/).filter(Boolean).length;
+  $("#scriptCount").textContent = words ? `${words} ord · ca. ${Math.max(1, Math.round(words / 2.5))} sek.` : "tomt = Claude skriver selv ud fra videoen";
+  const tpl = o.template ? (S.templates.find(t => t.path === o.template) || S.tpl) : null;
+  $("#cloneCard").classList.toggle("has-tpl", !!tpl);
+  if (tpl) {
+    $("#tplName").textContent = tpl.name || "Skabelon";
+    $("#tplSummary").textContent = tpl.summary || "";
+    $("#tplThumb").style.backgroundImage = tpl.thumb_url ? `url("${tpl.thumb_url}")` : "";
+    $("[data-opt=template_audio]").closest("label").style.display = tpl.has_audio && !tpl.speech ? "" : "none";
+  }
+  $("#trBadge").textContent = o.edits ? (S.trBadge || "Dine ændringer bruges") : "";
   $("#noCta").checked = !!o.no_cta;
   $("#cta").disabled = !!o.no_cta;
   $("#cta").placeholder = "Automatisk: " + (CTA_AUTO[o.language] || CTA_AUTO[""]);
   const mb = $("#musicBox");
   mb.classList.toggle("has", !!o.music);
-  $("#musicName").textContent = o.music ? o.music.split(/[\\/]/).pop() : "Ingen musik valgt";
+  $("#musicName").textContent = o.music ? musicLabel(o.music) : "Ingen musik valgt";
   $("#clearMusic").style.display = o.music ? "" : "none";
+  $("#playMusic").style.display = o.music ? "" : "none";
   renderDemos(); renderPreviewStatic();
   const fill = o.mode === "montage" ? "crop" : "blur";
   if (S.video && !S.isUrl && S.fill && S.fill !== fill) setVideo(S.video);
@@ -711,13 +1023,35 @@ function bindOpts() {
   $("#cPlus").onclick = () => { S.opts.count = Math.min(5, S.opts.count + 1); applyOpts(); save(); };
   $("#noCta").onchange = e => { S.opts.no_cta = e.target.checked; applyOpts(); save(); };
   $("#pickMusic").onclick = async () => { const r = await api("/api/pick", { kind: "music" }); if (r.path) { S.opts.music = r.path; applyOpts(); save(); } };
-  $("#clearMusic").onclick = () => { S.opts.music = ""; applyOpts(); save(); };
+  $("#clearMusic").onclick = () => { S.opts.music = ""; stopMusic(); applyOpts(); save(); };
+  $$(".look").forEach(b => b.addEventListener("click", () => { S.opts.look = b.dataset.look; applyOpts(); save(); }));
+  $("#rate").addEventListener("input", e => { const v = +e.target.value; S.opts.voice_rate = (v >= 0 ? "+" : "") + v + "%"; applyOpts(); save(); });
+  $("#musicVol").addEventListener("input", e => { S.opts.music_volume = String((+e.target.value / 100).toFixed(2)); applyOpts(); save(); });
+}
+function musicLabel(p) {
+  if (S.musicNames[p]) return S.musicNames[p];
+  let n = String(p).split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
+  const b = n.match(/^(phonk|trap|house|epic|lofi)_(\d+)bpm/i);
+  if (b) return `Beat: ${b[1][0].toUpperCase() + b[1].slice(1)} ${b[2]} BPM`;
+  return n.replace(/_[0-9a-f]{10}$/i, "").replace(/_/g, " ");
 }
 
 /* caption rendering shared by the style cards and the phone preview */
 function capHTML(text, styleKey, activeIdx, emphIdx, scale = 1) {
-  const st = STYLE[styleKey], acc = accentOf();
+  const st = STYLE[styleKey] || STYLE.bold, acc = accentOf();
   const words = (st.upper ? text.toUpperCase() : text).split(" ");
+  const e = w => w.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  if (st.kind === "pop") {
+    const w = words[Math.max(0, Math.min(words.length - 1, activeIdx))] || "";
+    return `<span class="w" style="font-family:${st.font};font-weight:900;-webkit-text-stroke:${st.stroke * scale}px #000;color:${emphIdx >= 0 ? acc : "#fff"};text-shadow:0 ${12 * scale}px 0 rgba(0,0,0,.55);transform:rotate(${activeIdx % 2 ? 3 : -3}deg)">${e(w)}</span>`;
+  }
+  if (st.kind === "neon" || st.kind === "minimal") {
+    return words.map((w, i) => {
+      const on = i === activeIdx;
+      const glow = st.kind === "neon" ? `0 0 ${6 * scale}px ${acc},0 0 ${18 * scale}px ${acc},0 0 ${40 * scale}px ${acc}` : `0 ${2 * scale}px ${10 * scale}px rgba(0,0,0,.75)`;
+      return `<span class="w" style="font-family:${st.font};font-weight:${st.weight};color:#fff;text-shadow:${glow};opacity:${on ? 1 : (st.kind === "neon" ? .72 : .55)};${on && st.kind === "neon" ? "transform:scale(1.16);" : ""}">${e(w)}</span>`;
+    }).join(" ");
+  }
   return words.map((w, i) => {
     const active = i === activeIdx, emph = i === emphIdx;
     let css = `font-family:${st.font};font-weight:${st.weight};-webkit-text-stroke:${st.stroke * scale}px #000;text-shadow:0 ${6 * scale}px ${16 * scale}px rgba(0,0,0,.55);color:${emph && !st.box ? acc : "#fff"};`;
@@ -727,14 +1061,15 @@ function capHTML(text, styleKey, activeIdx, emphIdx, scale = 1) {
 }
 /* same rule as animator.caption_font_size: fit the safe zone (1080 - 2*130 px) */
 function capSize(text, styleKey) {
-  const st = STYLE[styleKey], avg = st.upper ? 0.70 : 0.56;
+  const st = STYLE[styleKey] || STYLE.bold, avg = st.upper ? 0.70 : 0.56;
   return Math.max(Math.round(st.size * 0.6), Math.min(st.size, Math.floor(820 / (text.length * avg))));
 }
 function renderDemos() {
   $$("[data-demo]").forEach(el => {
     const k = el.dataset.demo;
-    el.style.fontSize = (STYLE[k].size / 92 * 16) + "px";
-    el.innerHTML = capHTML(k === "clean" ? "Sådan ser det ud" : "SÅDAN SER DET UD", k, 1, -1, 0.16);
+    el.style.fontSize = (Math.min(STYLE[k].size, 100) / 92 * 16) + "px";
+    const txt = k === "pop" ? "WOW" : (STYLE[k].upper ? "SÅDAN SER DET UD" : "Sådan ser det ud");
+    el.innerHTML = capHTML(txt, k, k === "pop" ? 0 : 1, k === "pop" ? 0 : -1, 0.16);
   });
 }
 
@@ -747,10 +1082,11 @@ function renderPreviewStatic() {
   $("#pvHookText").textContent = (o.hook || "").trim();
   $("#pvCtaText").textContent =(o.cta || "").trim().toUpperCase() || CTA_AUTO[o.language] || CTA_AUTO[""];
   $("#pvCtaText").style.background = acc;
-  const st = STYLE[o.style];
+  const st = STYLE[o.style] || STYLE.bold;
   const cap = $("#pvCap");
   cap.style.fontSize = st.size + "px";
   cap.style.display = o.captions && o.mode !== "montage" ? "" : "none";
+  cap.dataset.key = "";
   chunkShown = -1;
 }
 function previewTick(now) {
@@ -768,9 +1104,11 @@ function previewTick(now) {
   const key = ci + ":" + wi + ":" + o.style + ":" + accentOf();
   if (cap.dataset.key !== key) {
     cap.dataset.key = key;
-    cap.style.fontSize = capSize(chunks[ci], o.style) + "px";
+    const popWord = (STYLE[o.style] || {}).kind === "pop" ? chunks[ci].split(" ")[wi] : null;
+    cap.style.fontSize = capSize(popWord || chunks[ci], o.style) + "px";
     cap.innerHTML = capHTML(chunks[ci], o.style, wi, ci === 1 ? 1 : -1);
-    if (ci !== chunkShown) { cap.classList.remove("pop"); void cap.offsetWidth; cap.classList.add("pop"); chunkShown = ci; }
+    const shownKey = popWord !== null ? ci * 10 + wi : ci;
+    if (shownKey !== chunkShown) { cap.classList.remove("pop"); void cap.offsetWidth; cap.classList.add("pop"); chunkShown = shownKey; }
   }
 }
 function fitStage() {
@@ -780,6 +1118,7 @@ function fitStage() {
 
 /* ---------------------------------------------------------------- video selection */
 function setVideo(path, isUrl = false) {
+  if (S.tr && S.tr.video !== path) { S.tr = null; S.opts.edits = ""; S.trBadge = ""; }
   S.video = path; S.isUrl = isUrl;
   if (!path || isUrl) S.videos = []; else if (!S.videos.includes(path)) S.videos = [path];
   renderVList();
@@ -934,8 +1273,10 @@ function setMode(mode) {
 }
 
 function renderSteps(job) {
-  const hasRef = !!(S.opts.reference || "").trim();
-  const order = STEPS.filter(s => s.a !== "Reference" || hasRef).filter(s => s.a !== "Fetcher" || S.isUrl);
+  const hasRef = !!(S.opts.reference || "").trim() || !!S.opts.template;
+  const vo = S.opts.mode === "voiceover";
+  const order = STEPS.filter(s => s.a !== "Reference" || hasRef).filter(s => s.a !== "Fetcher" || S.isUrl)
+                     .filter(s => vo ? s.a !== "Transcriber" : s.a !== "Voice");
   const idx = order.findIndex(s => s.a === job.agent);
   const done = !job.running && job.rc === 0;
   $("#steps").innerHTML = order.map((s, i) => {
@@ -964,6 +1305,9 @@ async function start() {
   }
   if (!videos.length) { toast("Vælg en video eller indsæt et link først", false); $("#drop").classList.add("hover"); setTimeout(() => $("#drop").classList.remove("hover"), 900); return; }
   if (S.uploading) { toast("Vent til videoen er indlæst", false); return; }
+  if (S.opts.mode === "voiceover" && !(S.opts.script || "").trim() && !S.ai) {
+    toast("Skriv et manuskript til stemmen (eller slå Claude AI til, så skriver den det)", false); return;
+  }
   const r = await api("/api/start", { videos, opts: S.opts });
   if (r.error) { showError("Kunne ikke starte", r.error); return; }
   S.seq = 0; S.results = []; $("#log").innerHTML = ""; setProgress(0);
@@ -1033,6 +1377,7 @@ function showResult(i) {
   meta.push("1080 × 1920");
   if (res.language) meta.push(LANG[res.language] || res.language.toUpperCase());
   if (res.mode === "montage") meta.push("Montage i takt med musikken");
+  if (res.mode === "voiceover") meta.push("Med voiceover");
   if (res.decided_by) meta.push(res.decided_by === "Claude" ? "Klippet af Claude AI" : "Klippet automatisk");
   $("#rMeta").innerHTML = meta.map(m => `<span>${m}</span>`).join("");
   $("#rPost").textContent = res.post || "(ingen opslagstekst)";
@@ -1108,6 +1453,374 @@ async function saveKey() {
 }
 function openAI() { $("#aiStatus").className = "aistatus"; $("#aiStatus").textContent = ""; $("#aiModal").classList.add("open"); if (!S.ai) setTimeout(() => $("#aiKey").focus(), 50); }
 
+/* ---------------------------------------------------------------- background tasks */
+async function runTask(path, body, onStatus) {
+  const r = await api(path, body);
+  if (r.error) throw new Error(r.error);
+  if (!r.task) return r;
+  for (;;) {
+    await sleep(700);
+    let q;
+    try { q = await api(`/api/task?id=${r.task}`); } catch (e) { continue; }
+    const t = q.task;
+    if (!t) throw new Error("Opgaven forsvandt – prøv igen.");
+    if (onStatus) onStatus(t);
+    if (!t.running) { if (!t.ok) throw new Error(t.error || "Det mislykkedes."); return t.result; }
+  }
+}
+function busy(el, on, label) {
+  if (!el) return;
+  if (on) { el.dataset.html = el.innerHTML; el.innerHTML = `<span class="spin"></span>${label ? `<span>${esc(label)}</span>` : ""}`; el.disabled = true; }
+  else { if (el.dataset.html) el.innerHTML = el.dataset.html; el.disabled = false; }
+}
+
+/* ---------------------------------------------------------------- copy an edit */
+function setCloneStatus(kind, msg) {
+  const st = $("#cloneStatus");
+  st.className = "cstatus" + (kind === "bad" ? " bad" : "");
+  st.innerHTML = kind === "busy" ? `<span class="spin"></span><span></span>` : (kind === "bad" ? ic("alert") : ic("checkc")) + "<span></span>";
+  st.lastChild.textContent = msg;
+  if (!msg) st.innerHTML = "";
+}
+async function cloneFrom(src, label) {
+  if (S.cloning) return;
+  S.cloning = true; $("#cloneGo").disabled = true;
+  setCloneStatus("busy", `Analyserer ${label}…`);
+  try {
+    const res = await runTask("/api/clone", { src }, t => setCloneStatus("busy", `${t.status} (${fmtTime(t.elapsed)})`));
+    setCloneStatus("", "");
+    await loadTemplates();
+    chooseTemplate(S.templates.find(x => x.path === res.path) || { path: res.path, name: res.name, summary: res.summary, has_audio: res.has_audio, speech: res.speech });
+    $("#cloneLink").value = "";
+    toast("Edit'en er analyseret – din video bliver klippet på samme måde");
+  } catch (e) { setCloneStatus("bad", e.message); }
+  S.cloning = false; $("#cloneGo").disabled = false;
+}
+function chooseTemplate(t) {
+  S.tpl = t || null; S.opts.template = t ? t.path : "";
+  if (t && t.speech === false && S.opts.mode === "speech") S.opts.mode = "auto";
+  applyOpts(); save();
+}
+async function loadTemplates() { const r = await api("/api/templates"); S.templates = r.templates || []; renderTemplates(); }
+function renderTemplates() {
+  const box = $("#tplList");
+  $("#tplLabel").style.display = S.templates.length ? "" : "none";
+  box.innerHTML = S.templates.map((t, k) => `<button class="tcard" data-k="${k}" title="${esc(t.summary)}">
+      <div class="tim" style="background-image:url('${t.thumb_url || ""}')"></div>
+      <b>${esc(t.name)}</b><small>${t.shots} klip${t.bpm ? ` · ${Math.round(t.bpm)} BPM` : ""}${t.duration ? ` · ${Math.round(t.duration)}s` : ""}</small>
+      <span class="tdel" data-del="${k}" title="Slet">${ic("x")}</span></button>`).join("");
+  $$(".tcard", box).forEach(c => c.onclick = async e => {
+    const del = e.target.closest("[data-del]");
+    const t = S.templates[+c.dataset.k];
+    if (del) { e.stopPropagation(); const r = await api("/api/templates/delete", { path: t.path }); S.templates = r.templates || []; renderTemplates(); return; }
+    chooseTemplate(t); toast(`Kopierer "${t.name}"`);
+  });
+}
+function uploadCloneFile(file) {
+  if (!/^video\//.test(file.type) && !/\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(file.name)) { toast("Det ligner ikke en video-fil", false); return; }
+  setCloneStatus("busy", `Indlæser ${file.name}… 0%`);
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/upload");
+  xhr.setRequestHeader("X-Token", TOKEN);
+  xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+  xhr.upload.onprogress = e => { if (e.lengthComputable) setCloneStatus("busy", `Indlæser ${file.name}… ${Math.round(e.loaded / e.total * 100)}%`); };
+  xhr.onload = () => { let r = {}; try { r = JSON.parse(xhr.responseText); } catch (e) { /* */ }
+    if (r.path) cloneFrom(r.path, file.name); else setCloneStatus("bad", r.error || "Kunne ikke indlæse filen"); };
+  xhr.onerror = () => setCloneStatus("bad", "Forbindelsen blev afbrudt");
+  xhr.send(file);
+}
+
+/* ---------------------------------------------------------------- voice */
+function renderVoices() {
+  const sel = $("#voice"), groups = {};
+  S.voices.forEach(v => (groups[v.lang] = groups[v.lang] || []).push(v));
+  sel.innerHTML = Object.keys(groups).map(l => `<optgroup label="${LANG_GROUP[l] || l}">${groups[l].map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join("")}</optgroup>`).join("");
+  sel.value = S.opts.voice || "da-DK-JeppeNeural";
+}
+async function listen() {
+  const btn = $("#listen"), au = $("#ttsAudio");
+  if (!au.paused) { au.pause(); return; }
+  busy(btn, true, "Indtaler…");
+  try {
+    const r = await api("/api/tts/preview", { text: (S.opts.script || "").slice(0, 300), voice: S.opts.voice, rate: S.opts.voice_rate });
+    if (r.error) throw new Error(r.error);
+    au.src = r.url; await au.play();
+  } catch (e) { toast("Kunne ikke afspille stemmen: " + e.message, false); }
+  busy(btn, false);
+}
+async function aiScript() {
+  if (!S.ai) { openAI(); return; }
+  const vids = S.videos.length ? S.videos : (S.video && !S.isUrl ? [S.video] : []);
+  if (!vids.length) { toast("Vælg en videofil først", false); return; }
+  const btn = $("#aiScript"); busy(btn, true, "Claude skriver…");
+  const lang = (S.voices.find(v => v.id === S.opts.voice) || {}).lang || "da";
+  try {
+    const r = await runTask("/api/script", { videos: vids, language: lang, seconds: Math.min(40, +S.opts.max_len || 30), prompt: S.opts.prompt || "" });
+    S.opts.script = r.script || ""; $("#script").value = S.opts.script; applyOpts(); save();
+    toast("Manuskriptet er skrevet – ret det til, hvis du vil");
+  } catch (e) { showError("Kunne ikke skrive manuskriptet", e.message); }
+  busy(btn, false);
+}
+
+/* ---------------------------------------------------------------- music */
+function setMusic(path, name) { if (name) S.musicNames[path] = name; S.opts.music = path; applyOpts(); save(); }
+function stopMusic() { const a = $("#musicAudio"); a.pause(); $("#playMusic").innerHTML = ic("play"); }
+async function playMusic(path) {
+  const a = $("#musicAudio");
+  if (!path) path = S.opts.music;
+  if (!path) return;
+  if (!a.paused && a.dataset.p === path) { stopMusic(); return; }
+  try {
+    const r = await api("/api/music/preview", { path });
+    if (r.error) throw new Error(r.error);
+    a.src = r.url; a.dataset.p = path; await a.play(); $("#playMusic").innerHTML = ic("pause");
+    a.onended = stopMusic;
+  } catch (e) { toast("Kunne ikke afspille: " + e.message, false); }
+}
+function renderBeats() {
+  $("#beats").innerHTML = S.beats.map(b => `<button class="beat" data-b="${b.id}"><b>${esc(b.label)}</b><small>${esc(b.desc)}</small></button>`).join("");
+  $$(".beat").forEach(el => el.onclick = async () => {
+    el.classList.add("busy"); const old = el.innerHTML;
+    el.innerHTML = `<b><span class="spin" style="display:inline-block;vertical-align:-3px"></span></b><small>Laver beatet…</small>`;
+    try {
+      const r = await runTask("/api/beat", { style: el.dataset.b, seed: Math.floor(Math.random() * 1e6) });
+      setMusic(r.path, "Beat: " + r.name);
+      const a = $("#musicAudio"); a.src = r.preview; a.dataset.p = r.path; a.play().then(() => $("#playMusic").innerHTML = ic("pause")).catch(() => {});
+      a.onended = stopMusic;
+      toast(`${r.name} er valgt – du hører et uddrag`);
+    } catch (e) { toast("Beatet kunne ikke laves: " + e.message, false); }
+    el.innerHTML = old; el.classList.remove("busy");
+  });
+}
+async function musicFromLink() {
+  const url = $("#musicLink").value.trim();
+  if (!/^https?:\/\//i.test(url)) { toast("Indsæt et link der starter med https://", false); return; }
+  const btn = $("#musicLinkGo"); busy(btn, true, "Henter…");
+  try { const r = await runTask("/api/music/link", { url }); setMusic(r.path, r.name); $("#musicLink").value = ""; toast("Lyden er hentet og valgt"); }
+  catch (e) { showError("Kunne ikke hente lyden", e.message); }
+  busy(btn, false);
+}
+async function loadLibrary() {
+  const r = await api("/api/library");
+  const items = r.music || [];
+  const kind = { library: "bibliotek", link: "fra link", beat: "beat" };
+  $("#lib").innerHTML = items.length ? items.map((m, k) => `<div class="litem" data-k="${k}"><button class="btn sm play" data-play="${k}">${ic("play")}</button><span title="${esc(m.path)}">${esc(musicLabel(m.path))}</span><em>${kind[m.kind] || ""}</em></div>`).join("")
+    : `<div class="small">Ingen musik endnu. Læg sange i mappen <b>music</b>, lav et beat eller hent lyd fra et link.</div>`;
+  $$(".litem").forEach(el => el.onclick = e => {
+    const m = items[+el.dataset.k];
+    if (e.target.closest("[data-play]")) { playMusic(m.path); return; }
+    setMusic(m.path); toast("Musikken er valgt");
+  });
+}
+
+/* ---------------------------------------------------------------- transcript editor */
+async function openTranscript() {
+  const v = S.videos.length === 1 ? S.videos[0] : (S.video && !S.isUrl && S.videos.length < 2 ? S.video : "");
+  if (!v) { toast(S.videos.length > 1 ? "Transskription virker med én video ad gangen" : "Vælg en videofil først", false); return; }
+  $("#trModal").classList.add("open");
+  if (S.tr && S.tr.video === v && S.tr.words) { renderTr(); return; }
+  const body = $("#trBody");
+  body.innerHTML = `<div class="aistatus busy"><span class="spin"></span><span>Lytter til videoen… (første gang hentes talemodellen)</span></div>`;
+  try {
+    const tr = await runTask("/api/transcribe", { video: v, language: S.opts.language }, t => { const sp = body.querySelector(".aistatus span:last-child"); if (sp) sp.textContent = `${t.status} (${fmtTime(t.elapsed)})`; });
+    const words = [];
+    (tr.segments || []).forEach((sg, si) => sg.words.forEach(w => words.push({ ...w, orig: w.word, seg: si })));
+    S.tr = { video: v, words, cut: new Set(), fix: {}, last: -1, lang: tr.language || "" };
+    if (!words.length) { body.innerHTML = `<div class="small">Der blev ikke hørt nogen tale i videoen.</div>`; return; }
+    renderTr();
+  } catch (e) { body.innerHTML = ""; const d = document.createElement("div"); d.className = "aistatus bad"; d.textContent = e.message; body.appendChild(d); }
+}
+function clean(w) { return String(w).toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, ""); }
+function renderTr() {
+  const t = S.tr, body = $("#trBody");
+  let html = "", seg = -1;
+  t.words.forEach((w, i) => {
+    if (w.seg !== seg) { if (seg >= 0) html += "</p>"; seg = w.seg; html += `<p><span class="tts">${fmtTime(w.start)}</span>`; }
+    const cls = ["tw"]; if (t.cut.has(i)) cls.push("cut"); if (t.fix[i] !== undefined) cls.push("fixed"); if (isFiller(w.orig, t.lang)) cls.push("filler");
+    html += `<span class="${cls.join(" ")}" data-i="${i}" title="${fmtTime(w.start)}${t.fix[i] !== undefined ? " · var: " + esc(w.orig) : ""}">${esc(t.fix[i] ?? w.orig)}</span> `;
+  });
+  body.innerHTML = html + "</p>";
+  trStats();
+}
+function trStats() {
+  const t = S.tr; if (!t) return;
+  let secs = 0; t.cut.forEach(i => { secs += t.words[i].end - t.words[i].start; });
+  const nf = Object.keys(t.fix).length;
+  $("#trStats").textContent = `${t.cut.size} ord klippet ud (${secs.toFixed(1).replace(".", ",")} sek.)` + (nf ? ` · ${nf} rettet` : "");
+}
+function trClick(e) {
+  const el = e.target.closest(".tw"); if (!el || e.target.tagName === "INPUT") return;
+  const t = S.tr, i = +el.dataset.i;
+  const on = !t.cut.has(i);
+  if (e.shiftKey && t.last >= 0) { const [a, b] = [Math.min(t.last, i), Math.max(t.last, i)]; for (let k = a; k <= b; k++) on ? t.cut.add(k) : t.cut.delete(k); renderTr(); }
+  else { on ? t.cut.add(i) : t.cut.delete(i); el.classList.toggle("cut", on); trStats(); }
+  t.last = i;
+}
+function trEdit(e) {
+  const el = e.target.closest(".tw"); if (!el) return;
+  const t = S.tr, i = +el.dataset.i;
+  t.cut.delete(i);
+  const inp = document.createElement("input");
+  inp.value = t.fix[i] ?? t.words[i].orig;
+  el.textContent = ""; el.appendChild(inp); inp.focus(); inp.select();
+  const done = keep => { const v = inp.value.trim(); if (keep && v && v !== t.words[i].orig) t.fix[i] = v; else if (keep) delete t.fix[i]; renderTr(); };
+  inp.onkeydown = ev => { if (ev.key === "Enter") done(true); if (ev.key === "Escape") { ev.stopPropagation(); done(false); } };
+  inp.onblur = () => done(true);
+}
+async function saveTranscript() {
+  const t = S.tr; if (!t) { $("#trModal").classList.remove("open"); return; }
+  const cut = []; let cur = null;
+  t.words.forEach((w, i) => {
+    if (t.cut.has(i)) { if (cur && cur.last === i - 1) { cur.end = w.end; cur.last = i; } else { cur = { start: w.start, end: w.end, last: i }; cut.push(cur); } }
+  });
+  const fix = {}; Object.entries(t.fix).forEach(([i, v]) => { fix[t.words[+i].start.toFixed(2)] = v; });
+  const r = await api("/api/edits/save", { video: t.video, cut: cut.map(c => [c.start, c.end]), fix });
+  if (r.error) { showError("Kunne ikke gemme", r.error); return; }
+  S.opts.edits = r.path || "";
+  const nf = Object.keys(fix).length;
+  S.trBadge = r.path ? `✓ ${t.cut.size} ord klippet ud` + (nf ? `, ${nf} rettet` : "") : "";
+  if (S.opts.mode === "montage") S.opts.mode = "speech";
+  applyOpts(); $("#trModal").classList.remove("open");
+  if (r.path) toast("Dine ændringer bruges, når du laver reelen");
+}
+
+/* ---------------------------------------------------------------- accounts */
+async function loadAccounts() { const r = await api("/api/accounts"); S.acc = r.accounts || {}; renderAccounts(); return S.acc; }
+function renderAccounts() {
+  const a = S.acc || {};
+  const conn = ["youtube", "tiktok", "instagram", "facebook"].filter(p => (a[p] || {}).connected);
+  $("#accCount").style.display = conn.length ? "" : "none"; $("#accCount").textContent = conn.length;
+  const line = (id, ok, text, platform) => {
+    const el = $(id); el.className = "accst" + (ok ? " ok" : "");
+    el.innerHTML = (ok ? ic("checkc") : ic("alert")) + `<span></span>` + (ok ? `<button class="btn sm ghost" data-logout="${platform}">Log ud</button>` : "");
+    el.querySelector("span").textContent = text;
+  };
+  const yt = a.youtube || {}, tt = a.tiktok || {}, ig = a.instagram || {}, fb = a.facebook || {};
+  line("#st-youtube", yt.connected, yt.connected ? `Forbundet${yt.name ? " som " + yt.name : ""}` : (yt.configured ? "Klar – tryk Gem og log ind" : "Ikke forbundet"), "youtube");
+  line("#st-tiktok", tt.connected, tt.connected ? `Forbundet${tt.name ? " som " + tt.name : ""}` : (tt.configured ? "Klar – tryk Gem og log ind" : "Ikke forbundet"), "tiktok");
+  line("#st-meta", fb.connected, fb.connected ? `Facebook: ${fb.name}` + (ig.connected ? ` · Instagram: ${ig.name}` : " · ingen Instagram koblet på siden") : "Ikke forbundet", "facebook");
+  if (yt.client_id && !$("#ytId").value) $("#ytId").value = yt.client_id;
+  if (tt.client_key && !$("#ttKey").value) $("#ttKey").value = tt.client_key;
+  $$("#acctabs button").forEach(b => { const ok = b.dataset.acc === "meta" ? fb.connected : (a[b.dataset.acc] || {}).connected; b.querySelector(".d").classList.toggle("ok", !!ok); });
+  const pages = a.pages || [];
+  $("#pagePick").style.display = pages.length > 1 ? "" : "none";
+  $("#pageSel").innerHTML = pages.map(p => `<option value="${p.id}">${esc(p.name)}${p.ig ? " · @" + esc(p.ig) : ""}</option>`).join("");
+  $("#pageSel").value = a.page_id || "";
+  $$("[data-logout]").forEach(b => b.onclick = async () => { const r = await api("/api/accounts/remove", { platform: b.dataset.logout }); S.acc = r.accounts || {}; renderAccounts(); });
+}
+function accStatus(kind, msg) {
+  const el = $("#accStatus"); el.className = "aistatus " + kind;
+  el.innerHTML = kind === "busy" ? `<span class="spin"></span><span></span>` : (kind === "ok" ? ic("checkc") : ic("alert")) + "<span></span>";
+  el.lastChild.textContent = msg; if (!msg) el.innerHTML = "";
+}
+async function connectOAuth(platform, fields) {
+  if (Object.values(fields).some(v => v)) {
+    const r = await api("/api/accounts/save", { platform, fields });
+    if (r.error) { accStatus("bad", r.error); return; }
+  }
+  const r = await api("/api/accounts/connect", { platform });
+  if (r.error) { accStatus("bad", r.error); return; }
+  accStatus("busy", "Log ind i browser-vinduet, der åbnede, og godkend ReelMaker…");
+  const t0 = Date.now();
+  while (Date.now() - t0 < 240000) {
+    await sleep(2000);
+    const a = await loadAccounts();
+    if ((a[platform] || {}).connected) { accStatus("ok", `${platform === "youtube" ? "YouTube" : "TikTok"} er forbundet!`); return; }
+    if (!$("#accModal").classList.contains("open")) return;
+  }
+  accStatus("bad", "Login blev ikke gennemført. Prøv igen.");
+}
+async function connectMeta() {
+  const token = $("#metaToken").value.trim();
+  if (!token) { accStatus("bad", "Indsæt dit access token først."); return; }
+  accStatus("busy", "Forbinder til Facebook…");
+  const r = await api("/api/accounts/meta", { token, app_id: $("#metaApp").value.trim(), app_secret: $("#metaSecret").value.trim() });
+  if (r.error) { accStatus("bad", r.error); return; }
+  S.acc = r.accounts || {}; renderAccounts(); $("#metaToken").value = "";
+  accStatus("ok", "Facebook" + ((S.acc.instagram || {}).connected ? " og Instagram er forbundet!" : " er forbundet (siden har ingen Instagram koblet på)."));
+}
+function openAcc(tab) {
+  if (tab) $$("#acctabs button").forEach(b => b.classList.toggle("on", b.dataset.acc === tab));
+  const cur = ($("#acctabs button.on") || {}).dataset?.acc || "youtube";
+  $$(".accpane").forEach(p => p.classList.toggle("on", p.dataset.acc === cur));
+  accStatus("", ""); $("#accModal").classList.add("open"); loadAccounts();
+}
+
+/* ---------------------------------------------------------------- upload */
+const TT_PRIV = { PUBLIC_TO_EVERYONE: "Alle", MUTUAL_FOLLOW_FRIENDS: "Venner", FOLLOWER_OF_CREATOR: "Følgere", SELF_ONLY: "Kun mig" };
+async function openPublish() {
+  const res = S.results[S.active]; if (!res) return;
+  S.pubDir = res.dir;
+  $("#pubCaption").value = res.post || "";
+  $("#pubTitle").value = (res.title || "").slice(0, 100);
+  await loadAccounts();
+  const remembered = JSON.parse(localStorage.getItem("rm_platforms") || '["youtube","tiktok","instagram","facebook"]');
+  $("#plist").innerHTML = ["tiktok", "instagram", "youtube", "facebook"].map(p => {
+    const a = S.acc[p] || {}, ok = !!a.connected;
+    const sub = ok ? `Forbundet${a.name ? " som " + esc(a.name) : ""}` : `Ikke forbundet · <a href="#" data-connect="${p}">Forbind</a>`;
+    return `<label class="pitem ${ok ? "" : "off"}" data-p="${p}"><input type="checkbox" ${ok && remembered.includes(p) ? "checked" : ""} ${ok ? "" : "disabled"}>
+      <span class="pic ${p}">${PLAT_SHORT[p]}</span><span><b>${PLAT[p]}</b><small>${sub}</small></span><span class="pr"></span><span class="pb"></span></label>`;
+  }).join("");
+  $$("#plist [data-connect]").forEach(a => a.onclick = e => { e.preventDefault(); openAcc(a.dataset.connect === "youtube" ? "youtube" : a.dataset.connect === "tiktok" ? "tiktok" : "meta"); });
+  $$("#plist input").forEach(cb => cb.onchange = pubOpts);
+  if (res.duration && res.duration > 90) { const fb = $('#plist [data-p="facebook"] input'); if (fb) fb.checked = false; }
+  pubOpts();
+  $("#pubGo").disabled = false; $("#pubGo").innerHTML = ic("upload") + "Upload nu";
+  $("#pubModal").classList.add("open");
+}
+function pubSel() { return $$("#plist .pitem").filter(l => l.querySelector("input").checked).map(l => l.dataset.p); }
+function pubOpts() {
+  const sel = pubSel();
+  $("#optYT").classList.toggle("on", sel.includes("youtube"));
+  $("#optTT").classList.toggle("on", sel.includes("tiktok"));
+  $("#optFB").classList.toggle("on", sel.includes("facebook"));
+}
+async function ttDirect(on) {
+  $$("#ttMode button").forEach(b => b.classList.toggle("on", b.dataset.val === (on ? "direct" : "inbox")));
+  $("#ttDirect").style.display = on ? "" : "none";
+  $("#ttModeHint").textContent = on ? "Udgives straks med teksten. Vælg hvem der må se den." : "Videoen lander i din TikTok-indbakke. Åbn TikTok-appen, indsæt teksten og tryk Post. Virker med alle apps.";
+  if (on) {
+    const r = await api("/api/tiktok/creator", {});
+    if (r.error) { toast(r.error, false); return; }
+    const c = r.creator || {};
+    $("#ttNick").textContent = c.nickname ? "· " + c.nickname : "";
+    $("#ttPriv").innerHTML = `<option value="">Vælg…</option>` + (c.privacy || []).map(v => `<option value="${v}">${TT_PRIV[v] || v}</option>`).join("");
+    $("#ttComments").disabled = !!c.comment_disabled; if (c.comment_disabled) $("#ttComments").checked = false;
+  }
+}
+async function doPublish() {
+  const platforms = pubSel();
+  if (!platforms.length) { toast("Vælg mindst én platform (forbind den under Konti)", false); return; }
+  localStorage.setItem("rm_platforms", JSON.stringify(platforms));
+  const ttMode = ($("#ttMode button.on") || {}).dataset?.val || "inbox";
+  if (platforms.includes("tiktok") && ttMode === "direct" && !$("#ttPriv").value) { toast("Vælg hvem der må se videoen på TikTok", false); return; }
+  const body = { dir: S.pubDir, platforms, caption: $("#pubCaption").value, title: $("#pubTitle").value,
+                 privacy: ($("#ytPriv button.on") || {}).dataset?.val || "public", tiktok_mode: ttMode,
+                 tiktok_privacy: $("#ttPriv").value, allow_comments: $("#ttComments").checked };
+  const go = $("#pubGo"); busy(go, true, "Uploader…");
+  $$("#plist .pitem").forEach(l => { l.querySelector(".pr").textContent = ""; l.querySelector(".pb").style.width = "0"; });
+  try {
+    const res = await runTask("/api/publish", body, t => {
+      Object.entries(t.progress || {}).forEach(([p, v]) => {
+        const l = $(`#plist [data-p="${p}"]`); if (!l) return;
+        l.querySelector(".pb").style.width = v.pct + "%";
+        if (v.pct < 100) l.querySelector(".pr").textContent = v.msg;
+      });
+    });
+    let good = 0;
+    Object.entries(res || {}).forEach(([p, r]) => {
+      const l = $(`#plist [data-p="${p}"]`); if (!l) return;
+      const pr = l.querySelector(".pr"); pr.className = "pr " + (r.ok ? "ok" : "bad");
+      pr.innerHTML = (r.ok ? "✓ " : "✗ ") + esc(r.message) + (r.url ? ` · <a href="#" data-url="${esc(r.url)}">Åbn</a>` : "");
+      l.querySelector(".pb").style.width = r.ok ? "100%" : "0";
+      if (r.ok) good++;
+    });
+    $$("#plist [data-url]").forEach(a => a.onclick = e => { e.preventDefault(); api("/api/open-url", { url: a.dataset.url }); });
+    toast(good === platforms.length ? "Uploadet!" : `${good} af ${platforms.length} lykkedes`, good === platforms.length);
+  } catch (e) { showError("Upload mislykkedes", e.message); }
+  busy(go, false);
+}
+
 /* ---------------------------------------------------------------- wiring */
 function wire() {
   $("#aiChip").onclick = openAI;
@@ -1146,21 +1859,83 @@ function wire() {
   $("#openFolder").onclick = () => api("/api/open", { path: S.results[S.active].dir });
   $("#openVideo").onclick = () => { $("#player").pause(); api("/api/open", { path: S.results[S.active].dir + "\\reel.mp4" }); };
   $("#newReel").onclick = () => setMode("preview");
+  $("#publishBtn").onclick = openPublish;
+
+  // copy an edit
+  $("#clonePick").onclick = async () => { const r = await api("/api/pick", { kind: "video" }); if (r.path) cloneFrom(r.path, r.path.split(/[\\/]/).pop()); };
+  $("#cloneGo").onclick = () => { const v = $("#cloneLink").value.trim(); if (!v) { toast("Indsæt et link eller vælg en fil", false); return; } cloneFrom(v, "edit'en"); };
+  $("#cloneLink").addEventListener("keydown", e => { if (e.key === "Enter") $("#cloneGo").click(); });
+  $("#tplRemove").onclick = () => chooseTemplate(null);
+  const cd = $("#cloneDrop");
+  cd.addEventListener("dragover", e => { e.preventDefault(); cd.classList.add("hover"); });
+  cd.addEventListener("dragleave", () => cd.classList.remove("hover"));
+
+  // voice
+  $("#listen").onclick = listen;
+  $("#aiScript").onclick = aiScript;
+
+  // music
+  $$("#mtabs button").forEach(b => b.onclick = () => {
+    $$("#mtabs button").forEach(x => x.classList.toggle("on", x === b));
+    $$(".mpanel").forEach(pn => pn.classList.toggle("on", pn.dataset.mp === b.dataset.mt));
+    if (b.dataset.mt === "lib") loadLibrary();
+  });
+  $("#playMusic").onclick = () => playMusic();
+  $("#musicLinkGo").onclick = musicFromLink;
+  $("#musicLink").addEventListener("keydown", e => { if (e.key === "Enter") musicFromLink(); });
+  $("#openLib").onclick = () => api("/api/open", { path: "music" });
+
+  // transcript
+  $("#openTr").onclick = openTranscript;
+  $("#trBody").addEventListener("click", trClick);
+  $("#trBody").addEventListener("dblclick", trEdit);
+  $("#trClose").onclick = () => $("#trModal").classList.remove("open");
+  $("#trSave").onclick = saveTranscript;
+  $("#trReset").onclick = () => { if (S.tr) { S.tr.cut.clear(); S.tr.fix = {}; renderTr(); } };
+  $("#trFillers").onclick = () => { if (!S.tr) return; S.tr.words.forEach((w, i) => { if (isFiller(w.orig, S.tr.lang)) S.tr.cut.add(i); }); renderTr(); };
+
+  // accounts
+  $("#openAcc").onclick = () => openAcc();
+  $("#accClose").onclick = () => $("#accModal").classList.remove("open");
+  $$("#acctabs button").forEach(b => b.onclick = () => openAcc(b.dataset.acc));
+  $$("[data-open]").forEach(b => b.onclick = () => api("/api/accounts/open", { which: b.dataset.open }));
+  $("#ytGo").onclick = () => connectOAuth("youtube", { client_id: $("#ytId").value.trim(), client_secret: $("#ytSecret").value.trim() });
+  $("#ttGo").onclick = () => connectOAuth("tiktok", { client_key: $("#ttKey").value.trim(), client_secret: $("#ttSecret").value.trim() });
+  $("#metaGo").onclick = connectMeta;
+  $("#pageSel").onchange = async e => { const r = await api("/api/accounts/page", { page_id: e.target.value }); S.acc = r.accounts || {}; renderAccounts(); };
+  $("#ttCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#ttRedirect").textContent); toast("Kopieret"); } catch (e) { /* */ } };
+
+  // upload
+  $("#pubClose").onclick = () => $("#pubModal").classList.remove("open");
+  $("#pubAcc").onclick = () => openAcc();
+  $("#pubGo").onclick = doPublish;
+  $$("#ytPriv button").forEach(b => b.onclick = () => $$("#ytPriv button").forEach(x => x.classList.toggle("on", x === b)));
+  $$("#ttMode button").forEach(b => b.onclick = () => ttDirect(b.dataset.val === "direct"));
+
+  setInterval(() => { api("/api/ping").catch(() => {}); }, 30000);   // keeps the app alive while the window is open
 
   // drag & drop anywhere
   let depth = 0;
   const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
   window.addEventListener("dragenter", e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; $("#dropov").classList.add("open"); });
-  window.addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("dragover", e => {
+    if (!hasFiles(e)) return; e.preventDefault();
+    const z = e.target.closest && e.target.closest(".dz");
+    $$(".dz").forEach(d => d.classList.toggle("hot", d === z));
+  });
   window.addEventListener("dragleave", e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) $("#dropov").classList.remove("open"); });
   window.addEventListener("drop", e => {
     if (!hasFiles(e)) return;
     e.preventDefault(); depth = 0; $("#dropov").classList.remove("open");
     if (S.mode === "running") { toast("Vent til den nuværende reel er færdig", false); return; }
-    const files = e.dataTransfer.files; if (files && files.length) { setMode("preview"); uploadFiles(files); }
+    const files = e.dataTransfer.files; if (!files || !files.length) return;
+    const z = e.target.closest && e.target.closest(".dz");
+    $$(".dz").forEach(d => d.classList.remove("hot"));
+    if ((z && z.dataset.dz === "clone") || (e.target.closest && e.target.closest("#cloneDrop"))) { $("#cloneDrop").classList.remove("hover"); uploadCloneFile(files[0]); return; }
+    setMode("preview"); uploadFiles(files);
   });
 
-  window.addEventListener("keydown", e => { if (e.ctrlKey && e.key === "Enter") start(); if (e.key === "Escape") { closeDrawer(); $("#modal").classList.remove("open"); $("#aiModal").classList.remove("open"); } });
+  window.addEventListener("keydown", e => { if (e.ctrlKey && e.key === "Enter") start(); if (e.key === "Escape") { closeDrawer(); $$(".modal").forEach(m => m.classList.remove("open")); } });
   window.addEventListener("beforeunload", e => { if (S.mode === "running") { e.preventDefault(); e.returnValue = ""; } });
   window.addEventListener("pagehide", () => navigator.sendBeacon(`/api/bye?t=${TOKEN}`));
   window.addEventListener("resize", fitStage);
@@ -1175,7 +1950,9 @@ async function init() {
   S.opts = { ...DEF, ...(st.settings || {}) };
   S.opts.count = Math.max(1, Math.min(5, parseInt(S.opts.count, 10) || 1));
   S.opts.max_len = String(S.opts.max_len || "60");
-  S.opts.hook = ""; S.opts.prompt = "";
+  S.opts.hook = ""; S.opts.prompt = ""; S.opts.script = ""; S.opts.edits = ""; S.opts.template = "";
+  S.voices = st.voices || []; S.beats = st.beats || []; S.templates = st.templates || []; S.acc = st.accounts || {};
+  renderVoices(); renderBeats(); renderTemplates(); renderAccounts();
   applyOpts();
   setAI(!!st.ai, st.ai_key);
   if (st.initial) { /^https?:\/\//i.test(st.initial) ? ($("#link").value = st.initial, setVideo(st.initial, true)) : setVideo(st.initial); }

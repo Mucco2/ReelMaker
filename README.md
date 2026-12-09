@@ -6,6 +6,30 @@ word-by-word captions, a hook title, zoom cuts and clean audio.
 
 **Requirements:** Windows 10 or 11, an internet connection for the first setup, and about 5 GB free space.
 
+## Nyt i denne version (dansk)
+
+- **Kopiér en edit:** træk en edit, du kan lide, ind i kortet "Kopiér en edit", eller indsæt et link. Programmet ser den
+  billede for billede: hvert klip, takt og drop, slowmotion, speed-ramps, zoom, panorering, rystelser, flash, farver og
+  filmbjælker. Bagefter klippes din video præcis på samme måde. Slå **Brug samme lyd** til, så rammer hvert klip som i
+  originalen. Analysen gemmes som en skabelon under "Mine skabeloner" (mappen `templates`).
+- **Voiceover (tekst til tale):** vælg klippestilen **Voiceover** og skriv et manuskript. Lader du feltet stå tomt, skriver
+  Claude det ud fra videoen. Der er naturlige stemmer på dansk, engelsk, svensk, norsk, tysk og spansk, og underteksterne
+  følger stemmen ord for ord. Har du Claude, vælger den de klip, der passer til det, stemmen siger.
+- **Redigér transskription:** "Redigér ord for ord". Klik på et ord for at klippe det ud, og dobbeltklik for at rette
+  stavningen i underteksterne.
+- **Musik:** **Lav et beat** laver musik på din egen computer uden ophavsret (Phonk, Trap, House, Episk eller Lofi, altid
+  med et drop). Du kan også hente lyden fra et link (YouTube, TikTok-lyd) eller vælge fra **Bibliotek**: læg dine egne
+  sange i mappen `music`.
+- **Udseende:** seks undertekst-stile (Fed, Boks, Ren, **Neon**, **Pop** og **Minimal**), placering (top, midt eller bund)
+  og ni farve-looks (Filmisk, Stærk, Varm, Kold, Mørk, Sort-hvid, Vintage, Naturlig og Auto).
+- **Bedre klip af tale:** zoom ind på nøgleordene og diskrete lydeffekter (pop og whoosh).
+- **Upload direkte:** tryk **Konti** og forbind YouTube, TikTok og Instagram/Facebook én gang. Derefter giver **Upload
+  direkte** på en færdig reel upload med tekst og hashtags.
+  - Hver platform kræver din egen gratis udvikler-app. Vinduet viser trin for trin, hvordan du laver den.
+  - Login-nøglerne gemmes krypteret på din PC i filen `accounts.dat`.
+  - TikTok: indtil TikTok har godkendt din app, sendes videoen til din TikTok-indbakke, og du trykker selv Post.
+  - Facebook Reels må højst vare 90 sekunder.
+
 ## Download og installation (dansk)
 
 1. Tryk på den grønne knap **Code** øverst på GitHub-siden og vælg **Download ZIP**.
@@ -150,9 +174,19 @@ Give several videos to mix them into one montage, and steer it with `--prompt`:
 | `--ai on/off` | Force the Claude Director on or off |
 | `--animator ass` | Use the simpler backup caption renderer instead of HyperFrames |
 
+New options: `--template FILE` (copy an edit; `--template-music original|mine`), `--voiceover "script"` or
+`--voiceover auto` with `--voice` and `--voice-rate`, `--music beat:phonk|trap|house|epic|lofi` or `--music LINK`,
+`--look cinematic|vivid|warm|cold|bw|vintage|moody|natural`, `--caption-style neon|pop|minimal`,
+`--caption-pos high|mid|low`, `--edits FILE` (transcript edits) and `--no-sfx`.
+
 Other commands:
 
 ```
+.venv\Scripts\python.exe -m reelmaker clone LINK        # study an edit you like -> templates\<name>\template.json
+.venv\Scripts\python.exe -m reelmaker beat phonk        # make a royalty-free beat
+.venv\Scripts\python.exe -m reelmaker tts --list        # list the voiceover voices
+.venv\Scripts\python.exe -m reelmaker transcribe VIDEO --out words.json
+.venv\Scripts\python.exe -m reelmaker publish output\<reel> --to youtube tiktok   # after connecting accounts in the window
 .venv\Scripts\python.exe -m reelmaker analyze LINK      # study a reference reel and save style.json
 .venv\Scripts\python.exe -m reelmaker doctor            # check that everything is installed
 ```
